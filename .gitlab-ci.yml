@@ -1,0 +1,20 @@
+image: node:24
+
+stages:
+  - test
+
+test:
+  stage: test
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  script:
+    - npm ci
+    - npm run lint
+    - npm test
+    - npm run build
