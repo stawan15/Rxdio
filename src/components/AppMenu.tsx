@@ -55,10 +55,6 @@ export function AppMenu({ theme, onTheme, email, onSignIn, onSignOut, onPlaylist
         <>
           <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-72 animate-fade-in overflow-hidden rounded-xl border border-border bg-surface-raised p-2 shadow-dropdown">
-            <div className="flex items-center justify-between px-2 pb-2 pt-1 font-mono text-[0.56rem] font-semibold uppercase tracking-[0.2em] text-foreground-muted">
-              <span>Control panel</span>
-              <span className="text-accent-3">Rx</span>
-            </div>
             <fieldset className="m-0 grid grid-cols-2 gap-1 rounded-xl border-0 bg-surface-muted p-1">
               <legend className="sr-only">Theme</legend>
               {THEMES.map(t => (
@@ -87,9 +83,6 @@ export function AppMenu({ theme, onTheme, email, onSignIn, onSignOut, onPlaylist
               {showIosHint && <p className="px-3 py-2 text-xs text-foreground-muted">Install: tap Share, then “Add to Home Screen”.</p>}
               {email ? item('logout', 'Sign out', onSignOut) : item('user', 'Sign in', onSignIn)}
             </div>
-            <p className="mt-1 border-t border-border px-2 pb-1 pt-2.5 font-mono text-[0.5rem] font-medium uppercase tracking-[0.2em] text-foreground-muted">
-              Rxdio / Shortwave Atlas / Vol. 02
-            </p>
           </div>
         </>
       )}

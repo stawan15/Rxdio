@@ -15,7 +15,6 @@ import { useLibrary } from './hooks/useLibrary'
 import { useIsDesktop, usePrefersReducedMotion } from './hooks/useMediaQuery'
 import { useCountries, useStations } from './hooks/useRadio'
 import { useTheme } from './hooks/useTheme'
-import { formatCoord } from './lib/coord'
 import { countryName, defaultCountryCode } from './lib/country'
 import { tick } from './lib/haptics'
 import { readStorage, writeStorage } from './lib/storage'
@@ -166,7 +165,6 @@ export default function App() {
       stations={stations}
       status={status}
       onRetry={reload}
-      theme={theme}
       currentId={station?.stationuuid}
       playerState={playerState}
       onPlay={play}
@@ -189,12 +187,9 @@ export default function App() {
     >
       <Header
         country={{ code: countryCode, name: countryLabel }}
-        stationCount={status === 'ready' ? stations.length : undefined}
-        theme={theme}
         onOpenPicker={() => setPickerOpen(true)}
         onShuffle={shuffle}
         shuffling={shuffling}
-        onSignIn={signedIn ? undefined : requestSignIn}
         menu={
           <AppMenu
             theme={theme}
@@ -211,7 +206,7 @@ export default function App() {
       />
 
       <main className="relative flex min-h-0 flex-1" style={{ marginBottom: 'var(--player-h)' }}>
-        <div className="stage-grid relative min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
           <Suspense fallback={<GlobePlaceholder />}>
             <GlobeView
               theme={theme}
@@ -226,23 +221,12 @@ export default function App() {
               onSelectCountry={selectCountry}
             />
           </Suspense>
-          <span className="pointer-events-none absolute left-3 top-3 z-[5] hidden font-mono text-[0.52rem] font-medium uppercase tracking-[0.2em] text-foreground-muted md:block">
-            Fig. 01 — Receiver globe
-          </span>
-          <span className="pointer-events-none absolute right-4 top-3 z-[5] hidden items-center gap-2 font-mono text-[0.52rem] font-medium uppercase tracking-[0.2em] text-accent md:flex">
-            <span aria-hidden="true" className="size-1.5 bg-accent-2" />
-            {formatCoord(countryCode)}
-          </span>
-          <span className="pointer-events-none absolute bottom-4 left-3 z-[5] hidden font-mono text-[0.52rem] font-medium uppercase tracking-[0.2em] text-foreground-muted md:block">
-            Orbital scale / {theme === 'dark' ? 'Night' : 'Paper'}
-          </span>
           {hintOpen && (
-            <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4">
-              <p className="pointer-events-auto flex animate-fade-in items-center gap-2 rounded-lg border border-border bg-surface-raised py-1 pl-4 pr-1 text-sm shadow-dropdown">
-                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
-                <span>Tap a country, or hit scan for a random station</span>
+            <div className="pointer-events-none absolute inset-x-0 top-4 z-10 flex justify-center px-4">
+              <p className="pointer-events-auto flex animate-fade-in items-center gap-2 rounded-full border border-border bg-surface-raised/90 py-1 pl-4 pr-1 text-[0.8rem] text-foreground-muted shadow-dropdown">
+                <span>Tap a country, or hit scan</span>
                 <button type="button" onClick={dismissHint} aria-label="Dismiss tip" className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground">
-                  <Icon name="close" size={16} />
+                  <Icon name="close" size={14} />
                 </button>
               </p>
             </div>
@@ -257,14 +241,14 @@ export default function App() {
             disabled={shuffling}
             aria-label="Play a random station"
             style={{ bottom: sheetHeight + 16, transition: 'bottom 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.15s ease' }}
-            className="absolute right-4 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full border border-black/20 bg-accent text-accent-fg shadow-panel active:scale-95 disabled:opacity-60"
+            className="absolute right-4 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-fg shadow-panel transition-transform hover:opacity-90 active:scale-95 disabled:opacity-60"
           >
             <Icon name="scan" size={26} className={shuffling ? 'animate-spin' : undefined} />
           </button>
         )}
 
         {isDesktop ? (
-          <aside className="w-[400px] shrink-0 border-l border-border bg-surface xl:w-[440px]">{list}</aside>
+          <aside className="w-[360px] shrink-0 border-l border-border bg-surface xl:w-[400px]">{list}</aside>
         ) : (
           <BottomSheet snap={snap} onSnapChange={setSnap} onHeight={setSheetHeight}>{list}</BottomSheet>
         )}

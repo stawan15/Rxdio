@@ -30,10 +30,7 @@ export const mapFragment = /* glsl */ `
   uniform vec3 uTone1;
   uniform vec3 uTone2;
   uniform vec3 uTone3;
-  uniform vec3 uHatch0;
-  uniform vec3 uHatch1;
-  uniform vec3 uHatch2;
-  uniform vec3 uHatch3;
+  uniform vec3 uHatchColor;
   uniform float uHatchAlpha;
   uniform float uHatchScale;
   uniform vec3 uBorderColor;
@@ -94,11 +91,8 @@ export const mapFragment = /* glsl */ `
     float p3 = hatchDots(p * 58.0 * f);                      // stipple
     float hatch = p0 * w0 + p1 * w1 + p2 * w2 + p3 * w3;
 
-    // each tone's hatch uses its own riso ink colour
-    float hatchMask = clamp(hatch, 0.0, 1.0);
-    vec3 hatchTint = (p0 * w0 * uHatch0 + p1 * w1 * uHatch1 + p2 * w2 * uHatch2 + p3 * w3 * uHatch3) / max(hatchMask, 1e-4);
     vec3 col = mix(uOcean, landBase, land);
-    col = mix(col, hatchTint, hatchMask * uHatchAlpha);
+    col = mix(col, uHatchColor, hatch * uHatchAlpha);
 
     // country outlines painted into a separate coverage mask
     float border = texture2D(uBorderMap, vUv).a;

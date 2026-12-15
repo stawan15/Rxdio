@@ -11,11 +11,11 @@ export function isThemeMode(value: string | null): value is ThemeMode {
   return value === 'dark' || value === 'light'
 }
 
-/* Chromatic riso-editorial. Keep `--c-*` in index.css in sync. */
+/* Minimal gallery: one accent per theme with a restrained engraved globe. Keep `--c-*` in index.css in sync. */
 
 export const THEME_PALETTE: Record<ThemeMode, { surface: string; accent: string; accentFg: string; foreground: string }> = {
-  dark: { surface: '#070914', accent: '#c6ff32', accentFg: '#070914', foreground: '#f7f2e8' },
-  light: { surface: '#f3eee1', accent: '#2947ff', accentFg: '#ffffff', foreground: '#151428' },
+  dark: { surface: '#080a15', accent: '#d4ff3a', accentFg: '#080a15', foreground: '#f4f0e8' },
+  light: { surface: '#f5f1e8', accent: '#2445ff', accentFg: '#ffffff', foreground: '#14131c' },
 }
 
 /** Browser/PWA chrome color — matches `--c-surface` in index.css */
@@ -39,8 +39,8 @@ type GlobeLook = {
   ocean: string
   /** four land shades; neighbours never share one (see lib/mapColors.ts) */
   tones: [string, string, string, string]
-  /** four riso ink colours for the engraved hatch patterns, one per land tone */
-  hatches: [string, string, string, string]
+  /** engraved hatch ink laid over the land tones */
+  hatch: string
   hatchAlpha: number
   border: string
   graticule: string
@@ -64,48 +64,48 @@ type GlobeLook = {
 
 export const GLOBE_LOOK: Record<ThemeMode, GlobeLook> = {
   dark: {
-    ocean: '#070b1c',
-    tones: ['#1b2a66', '#321e63', '#0e3b52', '#4d1d4e'],
-    hatches: ['#4be7ff', '#a98bff', '#69ffd6', '#ff7ab8'],
-    hatchAlpha: 0.5,
-    border: '#060916',
-    graticule: '#6e8cff',
-    graticuleAlpha: 0.17,
-    selected: '#c6ff32',
+    ocean: '#080b18',
+    tones: ['#121a30', '#17213b', '#1e2a48', '#263457'],
+    hatch: '#9fb1e6',
+    hatchAlpha: 0.24,
+    border: '#060812',
+    graticule: '#7f93d9',
+    graticuleAlpha: 0.1,
+    selected: '#d4ff3a',
     outline: '#ffffff',
-    hover: '#7df3ff',
-    rim: '#5a6cff',
-    night: 0.62,
-    pin: '#ff5d8f',
-    ring: '#4b5be6',
-    ringMuted: '#7c8bff',
+    hover: '#ffffff',
+    rim: '#3d4a7a',
+    night: 0.6,
+    pin: '#d4ff3a',
+    ring: '#3f4c82',
+    ringMuted: '#6675b5',
     beacon: '#ffffff',
-    beaconSelected: '#070914',
+    beaconSelected: '#080a15',
   },
   light: {
-    ocean: '#f3eee1',
-    tones: ['#f8d8c7', '#f5e8ae', '#cfe9d1', '#d6dcfb'],
-    hatches: ['#ff4d24', '#0a9f9f', '#2b46ff', '#d13b8f'],
-    hatchAlpha: 0.55,
-    border: '#151428',
-    graticule: '#2947ff',
-    graticuleAlpha: 0.13,
-    selected: '#2947ff',
-    outline: '#151428',
-    hover: '#151428',
-    rim: '#151428',
+    ocean: '#f5f1e8',
+    tones: ['#ece6da', '#e2dbcd', '#d8d0c0', '#cdc4b2'],
+    hatch: '#3f3d55',
+    hatchAlpha: 0.28,
+    border: '#14131c',
+    graticule: '#2445ff',
+    graticuleAlpha: 0.1,
+    selected: '#2445ff',
+    outline: '#14131c',
+    hover: '#14131c',
+    rim: '#14131c',
     night: 0.88,
-    pin: '#ff4d24',
-    ring: '#2947ff',
-    ringMuted: '#8e9cf0',
-    beacon: '#151428',
+    pin: '#2445ff',
+    ring: '#2445ff',
+    ringMuted: '#9aa3cc',
+    beacon: '#14131c',
     beaconSelected: '#ffffff',
   },
 }
 
 const AVATAR_COLORS: Record<ThemeMode, [bg: string, fg: string]> = {
-  dark: ['#171e3d', '#f7f2e8'],
-  light: ['#eae2cf', '#151428'],
+  dark: ['#161b33', '#f4f0e8'],
+  light: ['#ece6d9', '#14131c'],
 }
 
 /** Offline-safe letterplate for stations without a usable favicon */

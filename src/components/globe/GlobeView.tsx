@@ -52,15 +52,10 @@ export default function GlobeView({ countries, compact, ...scene }: Props) {
       </ErrorBoundary>
       <div ref={tip} className="pointer-events-none absolute left-0 top-0 z-10" aria-hidden="true">
         {hoverCode && (
-          <div className="flex items-center gap-2.5 whitespace-nowrap rounded-md border border-foreground bg-foreground px-3 py-2 text-surface shadow-panel">
-            <CountryTag code={hoverCode} className="border-surface/30 bg-transparent text-surface" />
-            <span className="font-serif text-[0.95rem] font-semibold tracking-tight">{countryName(hoverCode, hovered?.name)}</span>
-            {hovered && (
-              <span className="flex items-center gap-1.5 font-mono text-[0.6rem] uppercase tracking-wider text-surface/70">
-                <span className="size-1.5 rounded-full bg-accent" />
-                {hovered.stationcount} stations
-              </span>
-            )}
+          <div className="flex items-center gap-2.5 whitespace-nowrap rounded-lg border border-border bg-surface-raised px-3 py-2 shadow-panel">
+            <CountryTag code={hoverCode} />
+            <span className="font-sans text-[0.82rem] font-semibold">{countryName(hoverCode, hovered?.name)}</span>
+            {hovered && <span className="font-mono text-[0.6rem] uppercase tracking-wider text-foreground-muted">{hovered.stationcount} stations</span>}
           </div>
         )}
       </div>

@@ -11,7 +11,7 @@ import { countryTones } from '../../lib/mapColors'
 import { mapFragment, vertex } from './shaders'
 
 const EARTH_RADIUS = 2
-const RING_RADIUS = 2.34
+const RING_RADIUS = 2.26
 const Y_AXIS = new THREE.Vector3(0, 1, 0)
 
 const toVector = (lat: number, lon: number, radius: number) => new THREE.Vector3(...latLonToXYZ(lat, lon, radius))
@@ -163,11 +163,8 @@ function Earth({ theme, compact, selected, hover, beaconOn, beaconPlaying, beaco
           uTone1: { value: new THREE.Color() },
           uTone2: { value: new THREE.Color() },
           uTone3: { value: new THREE.Color() },
-          uHatch0: { value: new THREE.Color() },
-          uHatch1: { value: new THREE.Color() },
-          uHatch2: { value: new THREE.Color() },
-          uHatch3: { value: new THREE.Color() },
-          uHatchAlpha: { value: 0.45 },
+          uHatchColor: { value: new THREE.Color() },
+          uHatchAlpha: { value: 0.26 },
           uHatchScale: { value: 1 },
           uBorderColor: { value: new THREE.Color() },
           uGraticuleColor: { value: new THREE.Color() },
@@ -204,10 +201,7 @@ function Earth({ theme, compact, selected, hover, beaconOn, beaconPlaying, beaco
     u.uTone1.value.set(look.tones[1])
     u.uTone2.value.set(look.tones[2])
     u.uTone3.value.set(look.tones[3])
-    u.uHatch0.value.set(look.hatches[0])
-    u.uHatch1.value.set(look.hatches[1])
-    u.uHatch2.value.set(look.hatches[2])
-    u.uHatch3.value.set(look.hatches[3])
+    u.uHatchColor.value.set(look.hatch)
     u.uHatchAlpha.value = look.hatchAlpha
     u.uHatchScale.value = compact ? 0.5 : 1
     u.uBorderColor.value.set(look.border)
@@ -276,10 +270,9 @@ function markerAngle(code: string) {
   return Math.PI + (lon / 180) * Math.PI
 }
 
-const RING_DEGREES = Array.from({ length: 12 }, (_, i) => i * 30)
-const RING_LABEL_COLOR: Record<ThemeMode, string> = { dark: '#39e6ff', light: '#ff4d24' }
+const RING_TICKS = 24
 
-function AstrolabeRing({ theme, selectedCode, reduceMotion, compact }: { theme: ThemeMode; selectedCode: string; reduceMotion: boolean; compact: boolean }) {
+function AstrolabeRing({ theme, selectedCode, reduceMotion }: { theme: ThemeMode; selectedCode: string; reduceMotion: boolean }) {
   const look = GLOBE_LOOK[theme]
   const camera = useThree(s => s.camera)
   const group = useRef<THREE.Group>(null)
@@ -287,67 +280,31 @@ function AstrolabeRing({ theme, selectedCode, reduceMotion, compact }: { theme: 
   const angle = useRef(markerAngle(selectedCode))
   const target = useRef(angle.current)
 
-  const { ringGeo, innerGeo, sweepGeo, ticksGeo } = useMemo(() => {
-    const circle = (radius: number) => {
-      const pts: THREE.Vector3[] = []
-      for (let i = 0; i < 192; i++) {
-        const a = (i / 192) * Math.PI * 2
-        pts.push(new THREE.Vector3(Math.cos(a) * radius, Math.sin(a) * radius, 0))
-      }
-      return new THREE.BufferGeometry().setFromPoints(pts)
+  const { ringGeo, ticksGeo } = useMemo(() => {
+    const pts: THREE.Vector3[] = []
+    for (let i = 0; i < 160; i++) {
+      const a = (i / 160) * Math.PI * 2
+      pts.push(new THREE.Vector3(Math.cos(a) * RING_RADIUS, Math.sin(a) * RING_RADIUS, 0))
     }
     const tickPts: THREE.Vector3[] = []
-    for (let i = 0; i < 72; i++) {
-      const a = (i * 5 * Math.PI) / 180
-      const length = i % 9 === 0 ? 0.15 : i % 3 === 0 ? 0.09 : 0.045
+    for (let i = 0; i < RING_TICKS; i++) {
+      const a = (i * 2 * Math.PI) / RING_TICKS
+      const length = i % 6 === 0 ? 0.11 : 0.055
       const r1 = RING_RADIUS - length
       tickPts.push(new THREE.Vector3(Math.cos(a) * r1, Math.sin(a) * r1, 0), new THREE.Vector3(Math.cos(a) * RING_RADIUS, Math.sin(a) * RING_RADIUS, 0))
     }
     return {
-      ringGeo: circle(RING_RADIUS),
-      innerGeo: circle(RING_RADIUS - 0.13),
-      sweepGeo: circle(RING_RADIUS - 0.062),
+      ringGeo: new THREE.BufferGeometry().setFromPoints(pts),
       ticksGeo: new THREE.BufferGeometry().setFromPoints(tickPts),
     }
   }, [])
 
-  const sweepLine = useMemo(() => {
-    const material = new THREE.LineBasicMaterial({ color: look.pin, transparent: true, opacity: 0.9, toneMapped: false })
-    return new THREE.Line(sweepGeo, material)
-  }, [sweepGeo, look.pin])
-
-  // degree numbers painted into one transparent texture on a plane facing the camera (cheaper than 12 DOM portals)
-  const labelPlane = (RING_RADIUS + 0.34) * 2
-  const labelTexture = useMemo(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 1024
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return null
-    ctx.clearRect(0, 0, 1024, 1024)
-    ctx.fillStyle = RING_LABEL_COLOR[theme]
-    ctx.font = '600 15px "IBM Plex Mono", ui-monospace, monospace'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const radiusPx = ((RING_RADIUS + 0.19) / labelPlane) * 1024
-    for (const d of RING_DEGREES) {
-      const a = (d * Math.PI) / 180
-      ctx.fillText(String(d).padStart(3, '0'), 512 + Math.cos(a) * radiusPx, 512 - Math.sin(a) * radiusPx)
-    }
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = THREE.SRGBColorSpace
-    return texture
-  }, [theme, labelPlane])
-
   useEffect(
     () => () => {
       ringGeo.dispose()
-      innerGeo.dispose()
-      sweepGeo.dispose()
       ticksGeo.dispose()
-      ;(sweepLine.material as THREE.Material).dispose()
-      labelTexture?.dispose()
     },
-    [ringGeo, innerGeo, sweepGeo, ticksGeo, sweepLine, labelTexture],
+    [ringGeo, ticksGeo],
   )
 
   useEffect(() => {
@@ -363,44 +320,26 @@ function AstrolabeRing({ theme, selectedCode, reduceMotion, compact }: { theme: 
     diff = Math.atan2(Math.sin(diff), Math.cos(diff))
     angle.current += diff * k
     if (marker.current) marker.current.rotation.z = angle.current
-    const count = sweepGeo.attributes.position.count
-    const fraction = (((angle.current % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2)
-    sweepGeo.setDrawRange(0, Math.max(2, Math.floor(count * fraction)))
   }) // priority 0: after the camera rig and controls, before R3F's automatic render
 
   return (
     <group ref={group}>
       <lineLoop geometry={ringGeo}>
-        <lineBasicMaterial color={look.ring} transparent opacity={0.9} toneMapped={false} />
-      </lineLoop>
-      <lineLoop geometry={innerGeo}>
-        <lineBasicMaterial color={look.ring} transparent opacity={0.35} toneMapped={false} />
+        <lineBasicMaterial color={look.ring} transparent opacity={0.55} toneMapped={false} />
       </lineLoop>
       <lineSegments geometry={ticksGeo}>
-        <lineBasicMaterial color={look.ringMuted} transparent opacity={1} toneMapped={false} />
+        <lineBasicMaterial color={look.ringMuted} transparent opacity={0.75} toneMapped={false} />
       </lineSegments>
-      {/* longitude sweep arc from 000 to the selected marker */}
-      <primitive object={sweepLine} />
       <group ref={marker} rotation={[0, 0, angle.current]}>
         <mesh position={[RING_RADIUS, 0, 0]}>
-          <circleGeometry args={[0.06, 20]} />
+          <circleGeometry args={[0.05, 20]} />
           <meshBasicMaterial color={look.pin} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[RING_RADIUS + 0.1, 0, 0]}>
-          <planeGeometry args={[0.12, 0.02]} />
-          <meshBasicMaterial color={look.pin} toneMapped={false} side={THREE.DoubleSide} />
-        </mesh>
-        <mesh position={[RING_RADIUS - 0.1, 0, 0]}>
-          <planeGeometry args={[0.1, 0.016]} />
+        <mesh position={[RING_RADIUS - 0.105, 0, 0]}>
+          <planeGeometry args={[0.11, 0.014]} />
           <meshBasicMaterial color={look.pin} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       </group>
-      {!compact && labelTexture && (
-        <mesh>
-          <planeGeometry args={[labelPlane, labelPlane]} />
-          <meshBasicMaterial map={labelTexture} transparent depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
-        </mesh>
-      )}
     </group>
   )
 }
@@ -527,8 +466,7 @@ function CameraRig({ focus, inset, reduceMotion, spin, compact }: { focus: { lat
   useEffect(() => {
     const t = Math.tan((camera.fov * Math.PI) / 360)
     const visibleHeight = Math.max(size.height - inset, 160)
-    // desktop leaves room for the degree numbers outside the astrolabe ring; compact hides them
-    const diameter = compact ? 4.85 : 5.25
+    const diameter = compact ? 4.7 : 4.9
     const byHeight = (diameter * size.height) / (visibleHeight * 2 * t)
     const byWidth = diameter / (2 * t * (size.width / size.height))
     fitDistance.current = Math.max(byHeight, byWidth, 5.1) * 1.03
@@ -677,7 +615,7 @@ export function GlobeScene({ theme, countries, selectedCode, focusKey, playing, 
         onHover={handleHover}
         earthRef={earthRef}
       />
-      <AstrolabeRing theme={theme} selectedCode={selectedCode} reduceMotion={reduceMotion} compact={compact} />
+      <AstrolabeRing theme={theme} selectedCode={selectedCode} reduceMotion={reduceMotion} />
       {selectedLatLon && !hasBorder(selectedCode) && <CentroidMark latLon={selectedLatLon} color={pin} />}
       {playing && pinLatLon && <BeaconLabel code={playing.code} name={playing.name} isPlaying={playing.isPlaying} color={pinColor} earthRef={earthRef} />}
       {arc && <SignalArc key={arc.id} from={arc.from} to={arc.to} color={pin} onDone={() => setArc(null)} />}
