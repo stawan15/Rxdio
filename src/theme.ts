@@ -60,20 +60,26 @@ type GlobeLook = {
   /** beacon / leader ink over normal map areas and over the selected country */
   beacon: string
   beaconSelected: string
+  /** luminous fresnel atmosphere around the sphere */
+  atmosphere: string
+  atmosphereStrength: number
+  /** sparse dust/orbit particles behind the globe */
+  dust: string
+  dustOpacity: number
 }
 
 export const GLOBE_LOOK: Record<ThemeMode, GlobeLook> = {
   dark: {
     ocean: '#080b18',
-    tones: ['#121a30', '#17213b', '#1e2a48', '#263457'],
-    hatch: '#9fb1e6',
-    hatchAlpha: 0.24,
+    tones: ['#131c36', '#192440', '#202f52', '#293b63'],
+    hatch: '#a6b8ee',
+    hatchAlpha: 0.26,
     border: '#060812',
     graticule: '#7f93d9',
     graticuleAlpha: 0.1,
     selected: '#d4ff3a',
     outline: '#ffffff',
-    hover: '#ffffff',
+    hover: '#d4ff3a',
     rim: '#3d4a7a',
     night: 0.6,
     pin: '#d4ff3a',
@@ -81,6 +87,10 @@ export const GLOBE_LOOK: Record<ThemeMode, GlobeLook> = {
     ringMuted: '#6675b5',
     beacon: '#ffffff',
     beaconSelected: '#080a15',
+    atmosphere: '#6f8dff',
+    atmosphereStrength: 0.32,
+    dust: '#9fb1e6',
+    dustOpacity: 0.65,
   },
   light: {
     ocean: '#f5f1e8',
@@ -92,7 +102,7 @@ export const GLOBE_LOOK: Record<ThemeMode, GlobeLook> = {
     graticuleAlpha: 0.1,
     selected: '#2445ff',
     outline: '#14131c',
-    hover: '#14131c',
+    hover: '#2445ff',
     rim: '#14131c',
     night: 0.88,
     pin: '#2445ff',
@@ -100,6 +110,10 @@ export const GLOBE_LOOK: Record<ThemeMode, GlobeLook> = {
     ringMuted: '#9aa3cc',
     beacon: '#14131c',
     beaconSelected: '#ffffff',
+    atmosphere: '#2445ff',
+    atmosphereStrength: 0.12,
+    dust: '#2445ff',
+    dustOpacity: 0.18,
   },
 }
 

@@ -8,7 +8,7 @@ import { GLOBE_LOOK, type ThemeMode } from '../../theme'
 import type { Country } from '../../services/radioApi'
 import { EqBars } from '../EqBars'
 import { countryTones } from '../../lib/mapColors'
-import { mapFragment, vertex } from './shaders'
+import { haloFragment, haloVertex, mapFragment, vertex } from './shaders'
 
 const EARTH_RADIUS = 2
 const RING_RADIUS = 2.26
@@ -106,7 +106,7 @@ function paintHighlight(ctx: CanvasRenderingContext2D, w: number, h: number, sel
   ctx.fillStyle = 'rgb(255, 0, 0)'
   ctx.fill(fill)
   ctx.strokeStyle = 'rgb(0, 0, 255)'
-  ctx.lineWidth = Math.max(3, w / 1200)
+  ctx.lineWidth = Math.max(2.2, w / 1500)
   ctx.stroke(stroke)
 }
 
@@ -173,6 +173,8 @@ function Earth({ theme, compact, selected, hover, beaconOn, beaconPlaying, beaco
           uOutline: { value: new THREE.Color() },
           uHover: { value: new THREE.Color() },
           uRim: { value: new THREE.Color() },
+          uAtmoColor: { value: new THREE.Color() },
+          uAtmoStrength: { value: 0.3 },
           uNight: { value: 0.6 },
           uSun: { value: sun },
           uBeaconDir: { value: new THREE.Vector3(0, 1, 0) },
@@ -211,6 +213,8 @@ function Earth({ theme, compact, selected, hover, beaconOn, beaconPlaying, beaco
     u.uOutline.value.set(look.outline)
     u.uHover.value.set(look.hover)
     u.uRim.value.set(look.rim)
+    u.uAtmoColor.value.set(look.atmosphere)
+    u.uAtmoStrength.value = look.atmosphereStrength
     u.uNight.value = look.night
     u.uBeaconColor.value.set(look.beacon)
     u.uBeaconSelected.value.set(look.beaconSelected)
@@ -260,6 +264,85 @@ function Earth({ theme, compact, selected, hover, beaconOn, beaconPlaying, beaco
     <mesh ref={earthRef} material={material} onClick={onPick} onPointerMove={onHover} onPointerOut={onHover}>
       <sphereGeometry args={[EARTH_RADIUS, 96, 96]} />
     </mesh>
+  )
+}
+
+// --- luminous halo + sparse orbital dust for depth -----------------------------------------------------------------
+
+function Halo({ theme }: { theme: ThemeMode }) {
+  const look = GLOBE_LOOK[theme]
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: haloVertex,
+        fragmentShader: haloFragment,
+        uniforms: { uColor: { value: new THREE.Color() }, uStrength: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        toneMapped: false,
+      }),
+    [],
+  )
+
+  useEffect(() => {
+    material.uniforms.uColor.value.set(look.atmosphere)
+    material.uniforms.uStrength.value = look.atmosphereStrength
+  }, [look, material])
+
+  useEffect(() => () => material.dispose(), [material])
+
+  return (
+    <mesh material={material} scale={1.09} renderOrder={-1}>
+      <sphereGeometry args={[EARTH_RADIUS, 64, 64]} />
+    </mesh>
+  )
+}
+
+function DustField({ theme }: { theme: ThemeMode }) {
+  const look = GLOBE_LOOK[theme]
+  const points = useRef<THREE.Points>(null)
+  const geometry = useMemo(() => {
+    const count = 260
+    const positions = new Float32Array(count * 3)
+    let seed = 1337
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
+    for (let i = 0; i < count; i++) {
+      const radius = 18 + rand() * 18
+      const theta = rand() * Math.PI * 2
+      const y = rand() * 2 - 1
+      const ring = Math.sqrt(1 - y * y)
+      positions[i * 3] = radius * ring * Math.cos(theta)
+      positions[i * 3 + 1] = radius * y
+      positions[i * 3 + 2] = radius * ring * Math.sin(theta)
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    return geo
+  }, [])
+
+  useEffect(() => () => geometry.dispose(), [geometry])
+
+  useFrame((_, delta) => {
+    if (!points.current) return
+    const dt = Math.min(delta, 0.05)
+    points.current.rotation.y += dt * 0.018
+    points.current.rotation.x += dt * 0.004
+  })
+
+  return (
+    <points ref={points} geometry={geometry}>
+      <pointsMaterial
+        color={look.dust}
+        size={theme === 'dark' ? 0.18 : 0.12}
+        sizeAttenuation
+        transparent
+        opacity={look.dustOpacity}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </points>
   )
 }
 
@@ -603,6 +686,8 @@ export function GlobeScene({ theme, countries, selectedCode, focusKey, playing, 
   return (
     <>
       <CameraRig focus={focus} inset={bottomInset} reduceMotion={reduceMotion} spin={spin} compact={compact} />
+      <DustField theme={theme} />
+      <Halo theme={theme} />
       <Earth
         theme={theme}
         compact={compact}

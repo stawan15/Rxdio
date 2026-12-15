@@ -40,6 +40,8 @@ export const mapFragment = /* glsl */ `
   uniform vec3 uOutline;
   uniform vec3 uHover;
   uniform vec3 uRim;
+  uniform vec3 uAtmoColor;
+  uniform float uAtmoStrength;
   uniform float uNight;
   uniform vec3 uSun;
 
@@ -106,8 +108,13 @@ export const mapFragment = /* glsl */ `
 
     // the day/night terminator only shades the printed map; signal marks stay bright
     vec3 n = normalize(vNormalW);
+    vec3 vDir = normalize(vViewDirW);
     float day = smoothstep(-0.15, 0.25, dot(n, normalize(uSun)));
     col *= (uNight + (1.0 - uNight) * day);
+
+    // atmosphere climbs the limb of the sphere for depth
+    float fres = pow(1.0 - max(dot(n, vDir), 0.0), 3.2);
+    col = mix(col, uAtmoColor, fres * uAtmoStrength * 1.3);
 
     // masks: R = selected fill, G = hover fill + stroke, B = selected outline
     vec3 hi = texture2D(uHighlight, vUv).rgb;
@@ -115,34 +122,64 @@ export const mapFragment = /* glsl */ `
     float hoverStroke = smoothstep(0.7, 0.95, hi.g);
     col = mix(col, uHover, hoverFill * 0.24);
     col = mix(col, uHover, hoverStroke * 0.85);
-    col = mix(col, uSelected, hi.r);
+    // the selected country keeps its engraved hatch as a tone-on-tone texture
+    vec3 selectedColor = uSelected * (1.0 - 0.28 * hatch);
+    col = mix(col, selectedColor, hi.r);
     col = mix(col, uOutline, hi.b);
 
-    // the playing station: a green beacon with rings rippling across the sphere
+    // the playing station: a small glowing beacon with fine ripples across the sphere
     if (uBeaconOn > 0.5) {
       float cd = acos(clamp(dot(n, normalize(uBeaconDir)), -1.0, 1.0));
       float px = max(fwidth(cd), 1e-5);
-      float core = 1.0 - smoothstep(0.034, 0.034 + px * 1.6, cd);
-      float coreRing = 1.0 - smoothstep(px * 0.9, px * 2.2, abs(cd - 0.058));
+      float core = 1.0 - smoothstep(0.016, 0.016 + px * 1.5, cd);
+      float coreRing = 1.0 - smoothstep(px * 0.7, px * 1.8, abs(cd - 0.032));
+      float halo = exp(-cd * 58.0) * 0.22;
       float ring = 0.0;
       if (uBeaconPlaying > 0.5) {
-        float spacing = 0.42;
-        float phase = fract(cd / spacing - uTime * 0.3);
+        float spacing = 0.34;
+        float phase = fract(cd / spacing - uTime * 0.28);
         float dist = abs(phase - 0.5) * spacing;
-        float fade = (1.0 - smoothstep(0.18, 1.2, cd)) * smoothstep(0.03, 0.14, cd);
-        ring = (1.0 - smoothstep(px * 1.05, px * 2.3, dist)) * fade;
+        float fade = (1.0 - smoothstep(0.2, 1.25, cd)) * smoothstep(0.025, 0.12, cd);
+        ring = (1.0 - smoothstep(px * 0.8, px * 1.85, dist)) * fade * 0.8;
       } else {
-        ring = (1.0 - smoothstep(px * 1.05, px * 2.3, abs(cd - 0.145))) * 0.85;
+        ring = (1.0 - smoothstep(px * 0.8, px * 1.85, abs(cd - 0.07))) * 0.75;
       }
       float signal = clamp(core + coreRing + ring, 0.0, 1.0);
       // the beacon ink flips on the selected country so it stays readable on any fill colour
       vec3 beaconColor = mix(uBeaconColor, uBeaconSelected, smoothstep(0.3, 0.8, hi.r));
-      col = mix(col, beaconColor, signal);
+      col = mix(col, beaconColor, clamp(halo + signal, 0.0, 1.0));
     }
 
-    float edge = smoothstep(0.9, 1.0, 1.0 - max(dot(n, normalize(vViewDirW)), 0.0));
-    col = mix(col, uRim, edge * 0.75);
+    float edge = smoothstep(0.9, 1.0, 1.0 - max(dot(n, vDir), 0.0));
+    col = mix(col, uRim, edge * 0.55);
     gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }
+`
+
+/** Halo rendered on a slightly larger back-side sphere: bright at the limb, occluded by the globe itself. */
+export const haloVertex = /* glsl */ `
+  varying vec3 vNormalW;
+  varying vec3 vViewDirW;
+
+  void main() {
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vViewDirW = normalize(cameraPosition - worldPos.xyz);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`
+
+export const haloFragment = /* glsl */ `
+  varying vec3 vNormalW;
+  varying vec3 vViewDirW;
+  uniform vec3 uColor;
+  uniform float uStrength;
+
+  void main() {
+    float ndv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));
+    float glow = pow(clamp(1.0 - ndv, 0.0, 1.0), 3.0);
+    gl_FragColor = vec4(uColor, glow * uStrength);
     #include <colorspace_fragment>
   }
 `

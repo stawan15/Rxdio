@@ -37,7 +37,7 @@ describe('theme palette', () => {
       const look = GLOBE_LOOK[mode]
       expect(look.selected).toBe(THEME_PALETTE[mode].accent)
       expect(look.tones).toHaveLength(4)
-      for (const ink of [look.ocean, look.hatch, look.selected, look.outline, look.beacon, look.beaconSelected, look.pin]) {
+      for (const ink of [look.ocean, look.hatch, look.selected, look.outline, look.beacon, look.beaconSelected, look.pin, look.atmosphere, look.dust]) {
         expect(ink).toMatch(/^#[0-9a-f]{6}$/i)
       }
     }
