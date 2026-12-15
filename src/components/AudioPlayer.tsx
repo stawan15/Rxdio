@@ -35,6 +35,15 @@ const TIMER_PRESETS = [15, 30, 45, 60, 90]
 const FALLBACK_ART = '/icons/icon-512.png'
 const FADE_SECONDS = 10 // sleep timer eases the volume down instead of cutting off
 
+function OnAirLamp() {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-accent">
+      <span aria-hidden="true" className="size-1.5 animate-lamp rounded-full bg-accent" />
+      On air
+    </span>
+  )
+}
+
 export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAddToPlaylist, onPrev, onNext, onStateChange, autoplay, playRequest, onTimerEnd }: Props) {
   const isDesktop = useIsDesktop()
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -141,8 +150,8 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
     })
     const audio = audioRef.current
     navigator.mediaSession.setActionHandler('play', () => { audio?.play() })
-    navigator.mediaSession.setActionHandler('pause', () => audio?.pause())
-    navigator.mediaSession.setActionHandler('stop', () => audio?.pause())
+    navigator.mediaSession.setActionHandler('pause', () => { audio?.pause() })
+    navigator.mediaSession.setActionHandler('stop', () => { audio?.pause() })
     navigator.mediaSession.setActionHandler('previoustrack', () => nav.current.onPrev?.())
     navigator.mediaSession.setActionHandler('nexttrack', () => nav.current.onNext?.())
   }, [station])
@@ -188,7 +197,10 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
       type="button"
       onClick={() => setTimerOpen(true)}
       aria-label={timerLabel ? `Sleep timer: ${timerLabel} left` : 'Sleep timer'}
-      className={cn('flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs font-bold hover:bg-surface-muted', timerLabel && 'bg-accent text-accent-fg hover:bg-accent')}
+      className={cn(
+        'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full font-mono text-[0.68rem] font-semibold transition-colors hover:bg-surface-muted',
+        timerLabel && 'bg-accent text-accent-fg hover:bg-accent',
+      )}
     >
       {timerLabel ?? <Icon name="timer" size={22} />}
     </button>
@@ -227,20 +239,23 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
   const timerDialog = (
     <Dialog open={timerOpen} onClose={() => setTimerOpen(false)} title="Sleep timer">
       <div className="flex flex-col gap-4">
+        <p className="-mt-1 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-foreground-muted">Fades out over the last 10 seconds</p>
         <div className="grid grid-cols-3 gap-2">
           {TIMER_PRESETS.map(m => (
-            <button key={m} type="button" onClick={() => startTimer(m)} className="h-12 cursor-pointer rounded-xl bg-surface-muted font-semibold hover:bg-border">{m} min</button>
+            <button key={m} type="button" onClick={() => startTimer(m)} className="h-12 cursor-pointer rounded-lg border border-border bg-surface-muted font-mono text-[0.68rem] font-semibold uppercase tracking-wider transition-colors hover:border-foreground-muted hover:bg-surface-raised active:translate-y-px">
+              {m} min
+            </button>
           ))}
         </div>
         <form
           onSubmit={e => { e.preventDefault(); const m = Number.parseInt(customMinutes, 10); if (m > 0) { startTimer(m); setCustomMinutes('') } }}
           className="flex gap-2"
         >
-          <input type="number" min={1} max={720} inputMode="numeric" value={customMinutes} onChange={e => setCustomMinutes(e.target.value)} placeholder="Custom minutes" aria-label="Custom minutes" className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-muted px-4 text-base outline-none focus:border-accent" />
-          <button type="submit" className="h-12 cursor-pointer rounded-xl bg-accent px-5 font-bold text-accent-fg">Set</button>
+          <input type="number" min={1} max={720} inputMode="numeric" value={customMinutes} onChange={e => setCustomMinutes(e.target.value)} placeholder="Custom minutes" aria-label="Custom minutes" className="h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-4 text-base outline-none placeholder:text-foreground-muted focus:border-accent" />
+          <button type="submit" className="h-12 cursor-pointer rounded-lg bg-accent px-5 font-semibold text-accent-fg transition-opacity hover:opacity-90 active:translate-y-px">Set</button>
         </form>
         {timerEndsAt && (
-          <button type="button" onClick={() => { setTimerEndsAt(null); setTimerOpen(false) }} className="h-12 cursor-pointer rounded-xl border border-red-500/40 font-semibold text-red-500">
+          <button type="button" onClick={() => { setTimerEndsAt(null); setTimerOpen(false) }} className="h-12 cursor-pointer rounded-lg border border-border font-semibold text-foreground transition-colors hover:border-foreground-muted hover:bg-surface-muted">
             Turn off ({Math.ceil(timeLeft / 60)} min left)
           </button>
         )}
@@ -266,14 +281,14 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
         {audio}
         <div className={cn(bar, 'grid h-[calc(72px+env(safe-area-inset-bottom))] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6')}>
           <div className="flex min-w-0 items-center gap-3">
-            <StationArt station={station} theme={theme} className="size-12 rounded-lg" />
+            <StationArt station={station} theme={theme} className="size-12" />
             <div className="min-w-0">
-              <p className="truncate font-semibold">{station.name}</p>
-              <p className="flex items-center gap-2 truncate text-xs text-foreground-muted">
+              <p key={station.stationuuid} className="animate-tune-in truncate font-serif text-[1.02rem] font-semibold leading-tight tracking-tight">{station.name}</p>
+              <p className="mt-0.5 flex items-center gap-2 truncate font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">
                 <span className="truncate">{meta}</span>
-                {playing && !failed && <EqBars />}
+                {playing && !failed && <OnAirLamp />}
               </p>
-              {status && <p className="text-[0.7rem] font-semibold text-amber-500">{status}</p>}
+              {status && <p className="text-[0.68rem] font-semibold text-foreground-muted">{status}</p>}
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -299,10 +314,10 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
         {audio}
         <div className={cn(bar, 'flex h-[calc(64px+env(safe-area-inset-bottom))] items-center gap-1 pl-3 pr-2')}>
           <button type="button" onClick={() => setExpanded(true)} aria-label={`Now playing: ${station.name}. Open player`} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
-            <StationArt station={station} theme={theme} className="size-11 rounded-lg" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.92rem] font-semibold">{station.name}</span>
-              <span className="flex items-center gap-2 truncate text-xs text-foreground-muted">
+            <StationArt station={station} theme={theme} className="size-11" />
+            <span key={station.stationuuid} className="min-w-0 flex-1 animate-tune-in">
+              <span className="block truncate font-serif text-[0.98rem] font-semibold leading-tight tracking-tight">{station.name}</span>
+              <span className="mt-0.5 flex items-center gap-2 truncate font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">
                 <span className="truncate">{status ?? meta}</span>
                 {playing && !failed && <EqBars />}
               </span>
@@ -323,6 +338,7 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
         className="fixed inset-0 z-50 flex animate-slide-up flex-col bg-surface px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+8px)]"
         style={{ transform: drag ? `translateY(${drag.dy}px)` : undefined, transition: drag ? 'none' : 'transform 0.25s ease-out' }}
       >
+        <span aria-hidden="true" className="grille pointer-events-none absolute right-0 top-24 h-40 w-24 opacity-40 [mask-image:linear-gradient(to_left,black,transparent)]" />
         {/* Swipe down to dismiss like every other music player; tap or keyboard also close it */}
         <button
           type="button"
@@ -336,13 +352,17 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
         >
           <Icon name="chevron" size={28} />
         </button>
+        <div className="flex shrink-0 items-center justify-between pb-2 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-foreground-muted">
+          <span>Rxdio · Receiver</span>
+          {playing && !failed ? <OnAirLamp /> : <span>{status ?? 'Standby'}</span>}
+        </div>
         <div className="flex min-h-0 flex-1 items-center justify-center py-4">
-          <StationArt station={station} theme={theme} className="aspect-square max-h-full w-full max-w-[320px] rounded-3xl shadow-panel" />
+          <StationArt key={station.stationuuid} station={station} theme={theme} className="aspect-square h-full max-h-[320px] w-auto max-w-full animate-tune-in rounded-2xl shadow-panel" />
         </div>
         <div className="mb-6 text-center">
-          <h2 className="truncate text-2xl font-bold tracking-tight">{station.name}</h2>
-          <p className="mt-1 truncate text-sm text-foreground-muted">{meta}</p>
-          <p className="mt-2 flex h-5 items-center justify-center gap-2 text-xs font-semibold text-amber-500">
+          <h2 key={station.stationuuid} className="animate-tune-in truncate font-serif text-3xl font-semibold tracking-tight">{station.name}</h2>
+          <p className="mt-1.5 truncate font-mono text-[0.64rem] uppercase tracking-[0.12em] text-foreground-muted">{meta}</p>
+          <p className="mt-2 flex h-5 items-center justify-center gap-2 text-xs font-semibold text-foreground-muted">
             {status ?? (playing ? <EqBars /> : null)}
           </p>
         </div>

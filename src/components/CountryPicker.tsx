@@ -38,27 +38,32 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
         <button
           type="button"
           onClick={() => pick(c.code)}
-          className={cn('flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-2 text-left hover:bg-surface-muted', c.code === selectedCode && 'bg-selected')}
+          className={cn('flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left transition-colors hover:bg-surface-muted', c.code === selectedCode && 'bg-selected')}
         >
           <CountryTag code={c.code} className="w-9" />
-          <span className="min-w-0 flex-1 truncate font-medium">
+          <span className="min-w-0 flex-1 truncate font-serif text-[0.98rem] font-semibold tracking-tight">
             {c.label}
-            {local && local !== c.label && <span className="ml-2 text-sm font-normal text-foreground-muted">{local}</span>}
+            {local && local !== c.label && <span className="ml-2 font-sans text-xs font-normal text-foreground-muted">{local}</span>}
           </span>
-          <span className="font-mono text-xs tabular-nums text-foreground-muted">{c.stationcount}</span>
-          {c.code === selectedCode && <Icon name="check" size={18} className="text-accent" />}
+          <span className="font-mono text-[0.66rem] tabular-nums text-foreground-muted">{c.stationcount}</span>
+          {c.code === selectedCode && <Icon name="check" size={17} className="text-accent" />}
         </button>
       </li>
     )
   }
 
-  const heading = (text: string) => <h3 className="px-2 pb-1 pt-3 font-mono text-[0.7rem] font-medium uppercase tracking-[0.18em] text-foreground-muted">{text}</h3>
+  const heading = (text: string) => (
+    <h3 className="flex items-center gap-3 px-2 pb-1 pt-4 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-foreground-muted">
+      <span>{text}</span>
+      <span className="h-px flex-1 bg-border" />
+    </h3>
+  )
 
   return (
-    <Dialog open={open} onClose={onClose} title="Choose a country">
-      <form onSubmit={e => { e.preventDefault(); const first = popular[0] ?? rest[0]; if (first) pick((q ? rest[0] : first).code) }} className="sticky top-0 z-10 -mx-5 bg-surface-raised px-5 pb-1">
-        <label className="flex items-center gap-2 rounded-lg border border-border bg-surface-muted px-4">
-          <Icon name="search" size={18} className="text-foreground-muted" />
+    <Dialog open={open} onClose={onClose} title="Tune a country">
+      <form onSubmit={e => { e.preventDefault(); const first = popular[0] ?? rest[0]; if (first) pick((q ? rest[0] : first).code) }} className="sticky top-0 z-10 -mx-5 bg-surface-raised px-5 pb-2">
+        <label className="flex h-12 items-center gap-2.5 rounded-lg border border-border bg-surface-muted px-3.5 transition-colors focus-within:border-accent">
+          <Icon name="search" size={17} className="shrink-0 text-foreground-muted" />
           <input
             autoFocus
             type="search"
@@ -66,7 +71,7 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
             onChange={e => setQuery(e.target.value)}
             placeholder="Search countries"
             aria-label="Search countries"
-            className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-foreground-muted"
+            className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-foreground-muted"
           />
         </label>
       </form>

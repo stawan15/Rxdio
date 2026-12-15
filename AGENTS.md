@@ -8,9 +8,10 @@ Rxdio — a Vite + React 19 + TypeScript PWA for live radio: an interactive 3D g
 - `npm run build` — `tsc && vite build`
 - `npm run typecheck` / `npm run lint` (Biome, `src/` only) / `npm test` (Vitest)
 - `npm run dev:api` — Worker + local D1 on :8788 (Vite proxies `/api`); `npm run db:migrate` applies `migrations/` locally; `npm run dev:token -- <user>` prints a test token (needs `.dev.vars`)
+- `npm run icons` — regenerate `public/icons/*` from `scripts/icon.svg` (needs `rsvg-convert`); bump `CACHE` in `public/sw.js` when icons change
 - `docker compose up --build` — static-only dev container (no `/api`)
 
-CI runs lint, test, then build. Run all three after changes. `typecheck` covers both `src/` and `worker/`. `tsconfig.json` is `strict` with `noUnusedLocals`/`noUnusedParameters`.
+CI runs lint, test, then build. Run all three after changes. `typecheck` covers both `src/` and `worker/`. `tsconfig.json` is `strict` with `noUnusedLocals`/`noUnusedParameters`. `src/theme.test.ts` pins the accent contrast (AA on black/white and white-on-green).
 
 Tooling notes: TypeScript is v7 (native). `typescript-eslint` doesn't support it yet, which is why linting uses Biome. Node ≥ 22.
 
@@ -31,16 +32,16 @@ Email + password accounts live in D1 (`users`, `rate_limits`; `worker/accounts.t
 
 ## Visual design
 
-The look is a radio receiver, not a generic "AI app", in **pure black and white** (no hue anywhere; the "accent" is just the foreground colour inverted). Two themes: `dark` = Night, `light` = Paper. Rules:
-- **One accent per theme** (white on Night, black on Paper), used only for the primary action and "you are here" marks. No gradients, no neon glow, no purple.
-- **No frosted glass.** Surfaces are flat with hairline borders; shadows are subtle. Don't add `backdrop-blur`.
-- **Squarer shapes.** Radii come from the tokens in `index.css` (4-14px). Only knob-like controls (play, scan FAB, icon buttons) stay circular.
-- **Type does the work.** IBM Plex Sans Thai for text, IBM Plex Mono uppercase for labels, counts and metadata.
+**"Shortwave Atlas"** — a tactile shortwave receiver crossed with an engraved print atlas, in **pure black and white with one dark-green signal accent** (`#1a8748`, `ACCENT` in `theme.ts` / `--c-accent`; white foreground on green). Two themes: `dark` = Night (black), `light` = Paper (white). Rules:
+- **One accent only** (dark green), used for the primary action, ON AIR / playing state, selected country, tuning needle, astrolabe marker, active tab, check marks and heart. Never introduce another hue (no red/amber/green semantics — errors and deletes are monochrome or inverted).
+- **No frosted glass, decorative gradients, glow/bloom or purple.** Surfaces are flat with hairline borders and subtle shadow tokens. Film grain is a single fixed `.grain-layer` over the app; `.grille` dot texture is reserved for player surfaces. Don't add `backdrop-blur`.
+- **Squarer shapes.** Radii come from the tokens in `index.css` (4-14px). Only knob-like controls (play, scan FAB, icon buttons) stay circular; hardware keys are rectangular with a pressed translate.
+- **Type does the work.** Fraunces (`font-serif`) for country/station names, dialog titles, player title and wordmark; IBM Plex Sans Thai (`font-sans`) for body and Thai text; IBM Plex Mono for labels, counts, metadata and keys. All faces are self-hosted woff2 in `public/fonts/` with `@font-face` in `index.css`, preloaded in `index.html` — no Google Fonts CDN.
 - **Plain voice, no emoji.** Countries use `CountryTag` (mono ISO code), never flag emoji. The random button is "Scan".
-- **A readable globe.** A flat political map: every country has a fill, neighbours never share a shade (`lib/mapColors.ts`, 4 tones), borders are drawn, and only the selected country (solid white/black fill + outline) and the playing station (pin) stand out. No photo textures, glow, stars, markers or auto-rotation.
-- **Decoration must mean something.** The ruler along the header is a tuning scale; its needle sits at the selected country's longitude.
+- **A readable engraved globe.** `GlobeScene` paints a grayscale tone mask (ocean 0, four land tones via `lib/mapColors.ts`) and a border coverage mask; the fragment shader (`globe/shaders.ts`) turns the four tones into procedural hatch patterns (horizontal, diagonal, meridional, stipple) so neighbours always differ. Masks use `NoColorSpace` textures; colors arrive as `THREE.Color` uniforms. A camera-facing astrolabe ring with degree ticks sits around the sphere, with a dark-green marker at the selected country's longitude. The selected country gets a solid green fill + outline, hover gets a monochrome highlight, and the playing station has a shader beacon (rippling rings) + leader-line label. No photo textures, glow, stars or auto-rotation.
+- **Decoration must mean something.** The ruler along the header is a tuning scale whose dark-green needle sits at the selected country's longitude; the astrolabe ring repeats it on the globe.
 - Keyboard: Space play/pause, arrows prev/next, ⌘K / `/` country search.
-- The PWA icons in `public/icons/` are generated from an HTML template (Rx over the tuning scale); regenerate them if the palette changes.
+- PWA/favicons are generated from `scripts/icon.svg` (Rx inside a tuning dial with a green signal marker) via `npm run icons` (`scripts/generate-icons.sh`, needs `rsvg-convert`). If the palette or icons change, regenerate them and bump `CACHE` in `public/sw.js` (icons are cached cache-first).
 
 ## UX principles
 
@@ -65,8 +66,8 @@ The UI is built around the Laws of UX. Keep these intact when changing things:
 - `src/App.tsx` — composition + app state (country, current station, queue, dialogs). Data logic lives in hooks.
 - `src/lib/passwordKey.ts` — browser-side password stretching (see Auth). `src/lib/haptics.ts` — vibration tick.
 - `src/hooks/` — `useLibrary` (favorites/playlists via `/api`, recents in localStorage, optimistic with rollback), `useRadio` (countries, stations; aborts stale requests), `useTheme`, `useMediaQuery`, `useInstallPrompt`.
-- `src/components/globe/` — `GlobeView` (Canvas, hover tooltip, error fallback; lazy-loaded) and `GlobeScene` (political map painted to canvas textures, selected/hover highlight layer, playing pin, arcs, camera rig). Shaders in `shaders.ts`.
-- `src/components/` — `StationList`, `BottomSheet` (phone: peek/half/full), `AudioPlayer` (desktop bar / mobile mini + full-screen), `Header`, `AppMenu`, `CountryPicker`, `Playlists`, `AuthDialog`, `Dialog`, `icons`.
+- `src/components/globe/` — `GlobeView` (Canvas, hover callout, error fallback; lazy-loaded) and `GlobeScene` (tone/border/highlight masks, `Earth` shader sphere, `AstrolabeRing`, `BeaconLabel`, `SignalArc`, `CameraRig` with scan spin). Fragment/vertex shaders in `shaders.ts`.
+- `src/components/` — `StationList`, `BottomSheet` (phone: peek/half/full), `AudioPlayer` (desktop transport deck / mobile mini + full-screen receiver), `Header` + `BrandMark`, `AppMenu`, `CountryPicker`, `Playlists`, `AuthDialog`, `Dialog`, `StationArt`, `EqBars`, `CountryTag`, `IconButton`, `Toast`, `icons`.
 - `src/lib/geo.ts` — lat/lon ↔ 3D, point-in-country lookup, nearest centroid. `src/lib/sun.ts` — subsolar point for the day/night terminator. Both are unit-tested.
 - `src/data/` — `borders.json` (Natural Earth 110m via world-atlas, keyed by ISO alpha-2) and `centroids.json` (world-countries). Generated once; edit by regenerating, not by hand.
 - `src/services/` — `radioApi.ts` (Radio Browser), `libraryApi.ts` (typed `/api` client), `auth.ts` (token + session store).
@@ -76,7 +77,7 @@ The UI is built around the Laws of UX. Keep these intact when changing things:
 
 ## Conventions
 
-- Styling is Tailwind v4 (CSS-first config in `src/index.css`). Use the semantic tokens (`bg-surface`, `text-foreground`, `text-foreground-muted`, `border-border`, `bg-accent`, `text-heart`), never raw colors, so both themes work. A new theme needs: `ThemeMode`/`isThemeMode`/`THEMES`/`THEME_COLOR`/`accentHex`/`GLOBE_LOOK`/`AVATAR_COLORS` in `theme.ts`, a `[data-theme]` block in `index.css`, and the inline theme script in `index.html`.
+- Styling is Tailwind v4 (CSS-first config in `src/index.css`). Use the semantic tokens (`bg-surface`, `bg-surface-raised`, `bg-surface-muted`, `text-foreground`, `text-foreground-muted`, `border-border`, `bg-accent`, `text-accent-fg`, `text-heart`) and utilities (`.grain-layer`, `.grille`, `.dial-rule`), never raw colors, so both themes work; `#1a8748` is the only hue allowed. A new theme needs: `ThemeMode`/`isThemeMode`/`THEMES`/`THEME_COLOR`/`accentHex`/`THEME_SWATCH`/`GLOBE_LOOK`/`AVATAR_COLORS` in `theme.ts`, a `[data-theme]` block (colors + noise grain) in `index.css`, and the inline theme script in `index.html`.
 - Compose classes with `cn()` (clsx + tailwind-merge).
 - Touch targets are ≥ 44px. Overlay stacking: header `z-30`, sheet `z-20`, player `z-40`, full player `z-50`, dialogs `z-60`, toast `z-70`.
 - Layout offsets use the CSS var `--player-h` (set on the app root; includes the safe-area inset). `main` has `margin-bottom: var(--player-h)`.
@@ -91,7 +92,9 @@ The UI is built around the Laws of UX. Keep these intact when changing things:
 - HLS streams (`.m3u8`) use `hls.js` (lazy-loaded) unless the browser plays HLS natively (Safari).
 - Web Audio analysis of streams is deliberately not used: cross-origin streams without CORS return silence.
 - Globe hit-testing: tap → ray hit on the sphere → lat/lon → polygon lookup; falls back to the nearest centroid within 3° for islands. Taps with drag distance > 6px are ignored.
-- The camera rig runs at `useFrame` priority -2 so it resolves before drei's `OrbitControls` update; keep it negative.
+- The camera rig runs at `useFrame` priority -2 so it resolves before drei's `OrbitControls` update (other scene hooks stay at the default 0). Never use a positive `useFrame` priority — in react-three-fiber it takes over the render loop and the canvas goes black unless you call `gl.render` yourself.
+- Globe mask textures (tone/border/highlight) must stay `NoColorSpace`; only color values go through `THREE.Color` uniforms (linear working space) with `#include <colorspace_fragment>` at the end of the shader.
+- `StationArt` no longer sets its own size — callers pass `size-11`, `size-12`, or the full-player square sizing; it renders a framed wrapper + inner image.
 - `@vercel/speed-insights` only reports on Vercel deployments.
 - The first `d1 migrations apply --remote` after pulling new migrations must happen before the deploy that uses them.
 - Cloudflare Workers Builds needs the Worker name in `wrangler.toml` to match the dashboard project name (`rxdio`).

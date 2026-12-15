@@ -20,11 +20,18 @@ export function Dialog({ open, onClose, title, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative flex max-h-[88dvh] w-full animate-slide-up flex-col overflow-hidden rounded-t-3xl border border-border bg-surface-raised shadow-panel md:max-w-md md:rounded-3xl"
+        className="relative flex max-h-[88dvh] w-full animate-slide-up flex-col overflow-hidden rounded-t-3xl border border-border bg-surface-raised shadow-panel md:max-w-md md:rounded-2xl"
       >
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent" />
+        <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-foreground/20 md:hidden" />
         <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
-          <h2 className="text-lg font-bold tracking-tight">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full bg-surface-muted hover:bg-border">
+          <h2 className="font-serif text-xl font-semibold tracking-tight">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex size-11 items-center justify-center rounded-full bg-surface-muted text-foreground transition-colors hover:bg-border"
+          >
             <Icon name="close" size={18} />
           </button>
         </div>

@@ -4,14 +4,14 @@ Live radio from around the world on an interactive 3D globe — built as a phone
 
 ## Features
 
-- **Interactive globe** — a clean political map with every country shaded apart from its neighbours and a real-time night side. Tap any country to fly there and see its stations; pinch/drag to explore.
+- **Interactive globe** — an engraved monochrome atlas with four hatch patterns so every country differs from its neighbours, a camera-facing astrolabe ring with degree ticks and a dark-green signal marker, a real-time night side, and a beacon whose rings ripple out from the playing station. Tap any country to fly there and see its stations; pinch/drag to explore.
 - **Easy on a phone** — the station list is a draggable bottom sheet (peek / half / full), 44px touch targets, safe-area aware. On desktop it's a side panel.
 - **Player** — mini player + full-screen player, previous/next, sleep timer, lock-screen controls, auto-reconnect, HLS support.
 - **Scan** — plays a random station and flies the globe to it.
 - **Search** — pick a country by name (`⌘K` / `/` on desktop).
 - **Favorites & playlists** — optional account (email + password), stored in Cloudflare D1. Browsing and listening need no account.
 - **Picks up where you left off** — reopens on your last country and station, ready to resume.
-- **Themes** — Night and Paper, pure black and white.
+- **Themes** — Night and Paper: pure black and white surfaces with a single dark-green (`#1a8748`) signal accent; self-hosted Fraunces + IBM Plex Sans Thai + IBM Plex Mono, paper grain, and a tuning scale that tracks the selected country's longitude.
 - **Installable** — works as a PWA (add to home screen); the app shell loads offline.
 
 ## Getting started
@@ -49,6 +49,7 @@ npm run dev:token -- alice        # prints a test login token; run in the browse
 | `npm run dev:api` / `db:migrate` / `dev:token` | Local Worker, D1 migrations, test token |
 | `npm test` | Vitest |
 | `npm run preview` | Serve `dist/` |
+| `npm run icons` | Regenerate `public/icons/*` from `scripts/icon.svg` (needs `rsvg-convert`) |
 
 ## Deploy to Cloudflare (Workers + D1)
 
@@ -68,6 +69,7 @@ Later schema changes go in a new `migrations/000N_*.sql` file; apply it with ste
 
 - Stations: [Radio Browser](https://www.radio-browser.info/)
 - Borders: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`; centroids via `world-countries`
+- Type: [Fraunces](https://fonts.google.com/specimen/Fraunces), [IBM Plex Sans Thai](https://fonts.google.com/specimen/IBM+Plex+Sans+Thai) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono), self-hosted in `public/fonts/`
 
 See `AGENTS.md` for architecture notes.
 

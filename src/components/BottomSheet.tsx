@@ -14,7 +14,7 @@ type Props = {
   children: ReactNode
 }
 
-/** Phone-only draggable sheet that snaps to peek / half / full. Drag the handle, or tap it to toggle. */
+/** Phone-only draggable sheet that snaps to peek / half / full. Drag the grip, or tap it to toggle. */
 export function BottomSheet({ snap, onSnapChange, onHeight, children }: Props) {
   const [setRoot, parentHeight] = useParentHeight<HTMLDivElement>()
   const heights: Record<Snap, number> = {
@@ -65,9 +65,11 @@ export function BottomSheet({ snap, onSnapChange, onHeight, children }: Props) {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        className="flex h-8 w-full shrink-0 cursor-grab touch-none items-center justify-center"
+        className="flex h-8 w-full shrink-0 cursor-grab touch-none items-center justify-center gap-1.5"
       >
-        <span className="h-1.5 w-10 rounded-full bg-foreground/25" />
+        <span aria-hidden="true" className="h-px w-4 bg-foreground/20" />
+        <span aria-hidden="true" className="h-1.5 w-9 rounded-full bg-foreground/30" />
+        <span aria-hidden="true" className="h-px w-4 bg-foreground/20" />
       </button>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>

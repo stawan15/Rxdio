@@ -36,7 +36,10 @@ const isStation = (value: unknown): value is RadioStation =>
 function GlobePlaceholder() {
   return (
     <div className="absolute inset-0 flex items-center justify-center">
-      <div className="size-48 animate-pulse rounded-full bg-surface-muted" />
+      <div className="relative size-52 rounded-full border border-border">
+        <div className="absolute inset-4 animate-pulse rounded-full border border-dashed border-border" />
+        <div className="absolute left-1/2 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 animate-lamp rounded-full bg-accent" />
+      </div>
     </div>
   )
 }
@@ -216,14 +219,16 @@ export default function App() {
               bottomInset={isDesktop ? 0 : sheetHeight}
               reduceMotion={reduceMotion}
               compact={!isDesktop}
+              spin={shuffling}
               onSelectCountry={selectCountry}
             />
           </Suspense>
           {hintOpen && (
             <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4">
-              <p className="pointer-events-auto flex animate-fade-in items-center gap-1 rounded-lg border border-border bg-surface-panel py-1 pl-4 pr-1 text-sm shadow-dropdown">
+              <p className="pointer-events-auto flex animate-fade-in items-center gap-2 rounded-lg border border-border bg-surface-raised py-1 pl-4 pr-1 text-sm shadow-dropdown">
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
                 <span>Tap a country, or hit scan for a random station</span>
-                <button type="button" onClick={dismissHint} aria-label="Dismiss tip" className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-surface-muted">
+                <button type="button" onClick={dismissHint} aria-label="Dismiss tip" className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground">
                   <Icon name="close" size={16} />
                 </button>
               </p>
@@ -238,8 +243,8 @@ export default function App() {
             onClick={shuffle}
             disabled={shuffling}
             aria-label="Play a random station"
-            style={{ bottom: sheetHeight + 16, transition: 'bottom 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)' }}
-            className="absolute right-4 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-fg shadow-panel active:scale-95 disabled:opacity-60"
+            style={{ bottom: sheetHeight + 16, transition: 'bottom 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.15s ease' }}
+            className="absolute right-4 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full border border-black/20 bg-accent text-accent-fg shadow-panel active:scale-95 disabled:opacity-60"
           >
             <Icon name="scan" size={26} className={shuffling ? 'animate-spin' : undefined} />
           </button>
@@ -284,6 +289,7 @@ export default function App() {
         onClose={() => setAddToPlaylist(null)}
       />
       <Toast message={toast} />
+      <div aria-hidden="true" className="grain-layer pointer-events-none fixed inset-0 z-[100]" />
       <SpeedInsights />
     </div>
   )

@@ -12,7 +12,8 @@
     "test": "vitest run",
     "dev:api": "mkdir -p dist && wrangler dev --port 8788 --local",
     "db:migrate": "wrangler d1 migrations apply DB --local",
-    "dev:token": "node scripts/dev-token.mjs"
+    "dev:token": "node scripts/dev-token.mjs",
+    "icons": "sh scripts/generate-icons.sh"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

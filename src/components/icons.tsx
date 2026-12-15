@@ -24,6 +24,7 @@ const ICONS = {
   edit: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" /></>,
   wifiOff: <path d="M3 3l18 18M5 12.5a10 10 0 0 1 3.6-2M10 6.2A14 14 0 0 1 22 9.5M8.5 16a5 5 0 0 1 5.4-1M12 20h.01" />,
+  signal: <><circle cx="12" cy="12" r="1.8" fill="currentColor" /><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4" /></>,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof ICONS
@@ -40,7 +41,7 @@ export function Icon({ name, size = 20, className, filled = FILLED.has(name) }: 
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth={filled && FILLED.has(name) ? 1.5 : 1.8}
+      strokeWidth={filled && FILLED.has(name) ? 1.5 : 1.7}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

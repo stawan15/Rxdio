@@ -5,7 +5,7 @@ import { Dialog } from './Dialog'
 
 // The server only ever sees a derived key, so the password policy is enforced here
 const MIN_PASSWORD = 8
-const field = 'h-12 w-full rounded-xl border border-border bg-surface-muted px-4 text-base outline-none transition-colors placeholder:text-foreground-muted focus:border-accent'
+const field = 'h-12 w-full rounded-lg border border-border bg-surface-muted px-4 text-base outline-none transition-colors placeholder:text-foreground-muted focus:border-accent'
 
 export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
@@ -39,7 +39,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
             key={m}
             type="button"
             onClick={() => switchMode(m)}
-            className={cn('h-10 cursor-pointer rounded-lg text-sm font-semibold transition-colors', mode === m ? 'bg-surface-raised shadow-sm' : 'text-foreground-muted')}
+            className={cn('h-11 cursor-pointer rounded-lg text-sm font-semibold transition-colors', mode === m ? 'bg-surface-raised text-foreground shadow-sm' : 'text-foreground-muted hover:text-foreground')}
           >
             {m === 'login' ? 'Sign in' : 'Sign up'}
           </button>
@@ -63,7 +63,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
             type="button"
             onClick={() => setShowPassword(v => !v)}
             aria-pressed={showPassword}
-            className="absolute right-1 top-1/2 h-10 -translate-y-1/2 cursor-pointer rounded-lg px-3 text-xs font-semibold text-foreground-muted hover:text-foreground"
+            className="absolute right-0.5 top-1/2 h-11 -translate-y-1/2 cursor-pointer rounded-lg px-3 font-mono text-[0.65rem] font-semibold uppercase tracking-wider text-foreground-muted transition-colors hover:text-foreground"
           >
             {showPassword ? 'Hide' : 'Show'}
           </button>
@@ -86,11 +86,17 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
           </>
         )}
         {message && (
-          <p role="alert" className={cn('rounded-xl border px-4 py-3 text-sm', message.ok ? 'border-green-500/30 bg-green-500/10 text-green-500' : 'border-red-500/30 bg-red-500/10 text-red-500')}>
+          <p
+            role="alert"
+            className={cn(
+              'rounded-lg border bg-surface-muted px-4 py-3 text-sm text-foreground',
+              message.ok ? 'border-accent' : 'border-foreground/40',
+            )}
+          >
             {message.text}
           </p>
         )}
-        <button type="submit" disabled={busy} className="mt-1 h-12 cursor-pointer rounded-xl bg-accent font-bold text-accent-fg transition-all active:scale-[0.98] disabled:opacity-50">
+        <button type="submit" disabled={busy} className="mt-1 h-12 cursor-pointer rounded-lg bg-accent font-semibold text-accent-fg transition-[opacity,transform] hover:opacity-90 active:translate-y-px disabled:opacity-50">
           {busy ? 'Securing your password…' : mode === 'login' ? 'Sign in' : 'Create account'}
         </button>
       </form>

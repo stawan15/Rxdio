@@ -5,6 +5,8 @@ import type { RadioStation } from '../services/radioApi'
 import { Dialog } from './Dialog'
 import { Icon } from './icons'
 
+const field = 'h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-4 text-base outline-none transition-colors placeholder:text-foreground-muted focus:border-accent'
+
 function NewPlaylistForm({ onCreate }: { onCreate: (name: string) => Promise<void> | void }) {
   const [name, setName] = useState('')
   return (
@@ -24,9 +26,9 @@ function NewPlaylistForm({ onCreate }: { onCreate: (name: string) => Promise<voi
         placeholder="New playlist name"
         aria-label="New playlist name"
         maxLength={60}
-        className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-muted px-4 text-base outline-none focus:border-accent"
+        className={field}
       />
-      <button type="submit" disabled={!name.trim()} className="h-12 shrink-0 cursor-pointer rounded-xl bg-accent px-5 font-bold text-accent-fg disabled:opacity-40">Add</button>
+      <button type="submit" disabled={!name.trim()} className="h-12 shrink-0 cursor-pointer rounded-lg bg-accent px-5 font-semibold text-accent-fg transition-[opacity,transform] hover:opacity-90 active:translate-y-px disabled:opacity-40">Add</button>
     </form>
   )
 }
@@ -45,9 +47,9 @@ export function PlaylistPicker({ station, playlists, onToggle, onCreate, onClose
     <Dialog open={station !== null} onClose={onClose} title="Add to playlist">
       {station && (
         <div className="flex flex-col gap-4">
-          <p className="-mt-1 truncate text-sm text-foreground-muted">{station.name}</p>
+          <p className="-mt-1 truncate font-serif text-sm font-semibold text-foreground-muted">{station.name}</p>
           {playlists.length > 0 && (
-            <ul>
+            <ul className="flex flex-col gap-1">
               {playlists.map(p => {
                 const added = p.stations.some(s => s.stationuuid === station.stationuuid)
                 return (
@@ -56,11 +58,11 @@ export function PlaylistPicker({ station, playlists, onToggle, onCreate, onClose
                       type="button"
                       onClick={() => onToggle(p.id, station)}
                       aria-pressed={added}
-                      className={cn('flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left hover:bg-surface-muted', added && 'bg-selected')}
+                      className={cn('flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-surface-muted', added && 'bg-selected hover:bg-selected')}
                     >
                       <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                      <span className="text-xs text-foreground-muted">{p.stations.length}</span>
-                      {added && <Icon name="check" size={18} className="text-accent" />}
+                      <span className="font-mono text-[0.66rem] tabular-nums text-foreground-muted">{p.stations.length}</span>
+                      {added && <Icon name="check" size={17} className="text-accent" />}
                     </button>
                   </li>
                 )
@@ -99,7 +101,7 @@ export function PlaylistManager({ open, playlists, onCreate, onRename, onDelete,
         {playlists.length === 0 && <p className="py-4 text-center text-sm text-foreground-muted">No playlists yet. Create your first one below.</p>}
         <ul className="flex flex-col gap-2">
           {playlists.map(p => (
-            <li key={p.id} className="flex items-center gap-1 rounded-2xl border border-border bg-surface-muted pl-4 pr-1">
+            <li key={p.id} className="flex items-center gap-1 rounded-xl border border-border bg-surface-muted pl-4 pr-1">
               {editing?.id === p.id ? (
                 <input
                   autoFocus
@@ -113,12 +115,12 @@ export function PlaylistManager({ open, playlists, onCreate, onRename, onDelete,
                 />
               ) : (
                 <span className="min-w-0 flex-1 py-3">
-                  <span className="block truncate font-semibold">{p.name}</span>
-                  <span className="block text-xs text-foreground-muted">{p.stations.length} stations</span>
+                  <span className="block truncate font-serif text-[0.98rem] font-semibold tracking-tight">{p.name}</span>
+                  <span className="block font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">{p.stations.length} stations</span>
                 </span>
               )}
-              <button type="button" onClick={() => setEditing({ id: p.id, draft: p.name })} aria-label={`Rename ${p.name}`} className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-border">
-                <Icon name="edit" size={18} />
+              <button type="button" onClick={() => setEditing({ id: p.id, draft: p.name })} aria-label={`Rename ${p.name}`} className="flex size-11 cursor-pointer items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground">
+                <Icon name="edit" size={17} />
               </button>
               <button
                 type="button"
@@ -129,9 +131,12 @@ export function PlaylistManager({ open, playlists, onCreate, onRename, onDelete,
                 }}
                 onBlur={() => setConfirmDelete(null)}
                 aria-label={confirmDelete === p.id ? `Confirm delete ${p.name}` : `Delete ${p.name}`}
-                className={cn('flex h-11 cursor-pointer items-center justify-center rounded-full px-3 text-xs font-bold text-red-500 hover:bg-red-500/10', confirmDelete === p.id && 'bg-red-500 text-white hover:bg-red-500')}
+                className={cn(
+                  'flex h-11 cursor-pointer items-center justify-center rounded-full px-3 font-mono text-[0.62rem] font-semibold uppercase tracking-wider text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground',
+                  confirmDelete === p.id && 'bg-foreground text-surface hover:bg-foreground hover:text-surface',
+                )}
               >
-                {confirmDelete === p.id ? 'Delete?' : <Icon name="trash" size={18} />}
+                {confirmDelete === p.id ? 'Delete?' : <Icon name="trash" size={17} />}
               </button>
             </li>
           ))}
