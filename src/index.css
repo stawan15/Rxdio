@@ -165,7 +165,7 @@
   --c-accent-glow: rgb(255 122 51 / 0.28);
   --c-selected: rgb(255 122 51 / 0.12);
   --c-heart: #ff7a33;
-  --c-stage-bg: radial-gradient(circle at 38% 48%, rgb(38 54 102 / 0.24) 0%, rgb(13 17 30 / 0.35) 42%, #07080c 78%);
+  --c-stage-bg: radial-gradient(circle at 38% 48%, rgb(20 56 112 / 0.28) 0%, rgb(8 14 28 / 0.42) 44%, #07080c 80%);
   --c-shadow-dropdown: 0 20px 50px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.05);
   --c-shadow-panel: 0 28px 64px rgb(0 0 0 / 0.58), inset 0 1px 0 rgb(255 255 255 / 0.07);
   --c-shadow-player: 0 20px 56px rgb(0 0 0 / 0.62), inset 0 1px 0 rgb(255 255 255 / 0.08);

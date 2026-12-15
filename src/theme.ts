@@ -11,7 +11,7 @@ export function isThemeMode(value: string | null): value is ThemeMode {
   return value === 'dark' || value === 'light'
 }
 
-/* World-band shortwave instrument: Nocturne (obsidian + signal vermilion) and Daylight (warm stone + cinnabar). Keep `--c-*` in index.css in sync. */
+/* World-Band Observatory: Nocturne (obsidian space + signal vermilion) & Daylight (warm alabaster + lacquer cinnabar). Keep `--c-*` in index.css in sync. */
 
 export const THEME_PALETTE: Record<ThemeMode, { surface: string; accent: string; accentFg: string; foreground: string }> = {
   dark: { surface: '#07080c', accent: '#ff7a33', accentFg: '#07080c', foreground: '#f5f2eb' },
@@ -36,48 +36,58 @@ export const THEME_SWATCH: Record<ThemeMode, [string, string]> = {
 }
 
 type GlobeLook = {
-  ocean: string
+  /** ocean depth gradient from abyss -> open sea -> glowing coastal shelf */
   oceanDeep: string
-  /** four land shades; neighbours never share one (see lib/mapColors.ts) */
-  tones: [string, string, string, string]
-  /** engraved hatch ink laid over the land tones */
-  hatch: string
-  hatchAlpha: number
+  oceanMid: string
+  oceanShallow: string
+  /** procedural terrain biomes */
+  landLow: string
+  landHigh: string
+  landDesert: string
+  landSnow: string
+  /** crisp country borders & luminous coastline rim */
   border: string
+  borderAlpha: number
   coastGlow: string
+  coastGlowAlpha: number
   graticule: string
   graticuleAlpha: number
+  /** real-time night-side NASA Black Marble city lights */
+  cityCore: string
+  cityGlow: string
+  cityStrength: number
+  /** selection & hover highlights */
   selected: string
   outline: string
   hover: string
-  /** thin rim at the sphere's edge */
-  rim: string
-  /** brightness of the night half, 0..1 */
+  /** day/night lighting & sunset terminator */
   night: number
-  /** warm atmospheric sunset band along the real-time terminator */
   twilight: string
   twilightStrength: number
-  /** subtle sun specular reflection over oceans */
   oceanSpec: string
   oceanSpecStrength: number
-  /** signal trace, astrolabe marker, centroid mark */
+  /** drifting 3D volumetric cloud sphere */
+  cloudColor: string
+  cloudTwilight: string
+  cloudOpacity: number
+  /** Rayleigh atmosphere rim & outer limb corona */
+  atmoDay: string
+  atmoNight: string
+  atmoStrength: number
+  haloDay: string
+  haloNight: string
+  haloStrength: number
+  /** 3D radio light pillars, ambient arcs, astrolabe & beacons */
   pin: string
-  /** live world broadcast nodes plotted at every country */
-  nodeDay: string
-  nodeNight: string
-  /** astrolabe ring strokes */
+  pillarColor: string
+  pillarOpacity: number
+  ambientArc: string
+  ambientArcOpacity: number
   ring: string
   ringMuted: string
-  /** beacon / leader ink over normal map areas and over the selected country */
   beacon: string
   beaconSelected: string
-  /** luminous fresnel atmosphere around the sphere */
-  atmosphere: string
-  atmosphereStrength: number
-  /** outer corona halo behind the globe */
-  halo: string
-  haloStrength: number
-  /** sparse orbital stars behind the globe */
+  /** deep-space multi-spectral starfield */
   dust: string
   dustWarm: string
   dustOpacity: number
@@ -85,72 +95,98 @@ type GlobeLook = {
 
 export const GLOBE_LOOK: Record<ThemeMode, GlobeLook> = {
   dark: {
-    ocean: '#0a0f1d',
-    oceanDeep: '#050811',
-    tones: ['#161d30', '#1d263d', '#242f4b', '#2c3857'],
-    hatch: '#9fb0db',
-    hatchAlpha: 0.14,
-    border: '#070911',
-    coastGlow: '#5e76b0',
-    graticule: '#7e91c4',
-    graticuleAlpha: 0.08,
+    oceanDeep: '#040a1a',
+    oceanMid: '#0a1c3d',
+    oceanShallow: '#16688f',
+    landLow: '#142628',
+    landHigh: '#273a44',
+    landDesert: '#3b3228',
+    landSnow: '#3d4f6b',
+    border: '#79b8e8',
+    borderAlpha: 0.22,
+    coastGlow: '#4fd1ff',
+    coastGlowAlpha: 0.56,
+    graticule: '#5d93cc',
+    graticuleAlpha: 0.055,
+    cityCore: '#fff1c7',
+    cityGlow: '#ff9642',
+    cityStrength: 1.32,
     selected: '#ff7a33',
-    outline: '#fff6ec',
-    hover: '#ffb07c',
-    rim: '#566ea8',
-    night: 0.56,
-    twilight: '#e86f38',
-    twilightStrength: 0.12,
-    oceanSpec: '#9cb4f0',
-    oceanSpecStrength: 0.16,
+    outline: '#fff7ed',
+    hover: '#63d5ff',
+    night: 0.24,
+    twilight: '#ff7b47',
+    twilightStrength: 0.2,
+    oceanSpec: '#a8d8ff',
+    oceanSpecStrength: 0.36,
+    cloudColor: '#e8f3ff',
+    cloudTwilight: '#ffb184',
+    cloudOpacity: 0.42,
+    atmoDay: '#4cb8ff',
+    atmoNight: '#1d4499',
+    atmoStrength: 0.56,
+    haloDay: '#3fa9ff',
+    haloNight: '#1a3880',
+    haloStrength: 0.55,
     pin: '#ff7a33',
-    nodeDay: '#ffe0c4',
-    nodeNight: '#ff9652',
-    ring: '#455173',
-    ringMuted: '#7282ad',
-    beacon: '#ff9457',
+    pillarColor: '#78dbff',
+    pillarOpacity: 0.74,
+    ambientArc: '#6bd4ff',
+    ambientArcOpacity: 0.36,
+    ring: '#3b577d',
+    ringMuted: '#5b82b5',
+    beacon: '#ff8a47',
     beaconSelected: '#07080c',
-    atmosphere: '#5c7cd4',
-    atmosphereStrength: 0.34,
-    halo: '#4f6ec4',
-    haloStrength: 0.32,
-    dust: '#c9d7f5',
-    dustWarm: '#ffd5b3',
-    dustOpacity: 0.92,
+    dust: '#c4dcff',
+    dustWarm: '#ffd9b0',
+    dustOpacity: 0.95,
   },
   light: {
-    ocean: '#e3ddd0',
-    oceanDeep: '#d8d0c0',
-    tones: ['#fbf8f1', '#f5f0e5', '#efe8da', '#e8e0cf'],
-    hatch: '#3c3a47',
-    hatchAlpha: 0.16,
-    border: '#2c2b36',
-    coastGlow: '#918879',
-    graticule: '#827868',
-    graticuleAlpha: 0.1,
+    oceanDeep: '#1a4c78',
+    oceanMid: '#2a6c9e',
+    oceanShallow: '#48a9bd',
+    landLow: '#4f7c58',
+    landHigh: '#7a8a6c',
+    landDesert: '#c9ae82',
+    landSnow: '#eef3f7',
+    border: '#1c2b38',
+    borderAlpha: 0.24,
+    coastGlow: '#d4f4f7',
+    coastGlowAlpha: 0.38,
+    graticule: '#ffffff',
+    graticuleAlpha: 0.075,
+    cityCore: '#ffe6a3',
+    cityGlow: '#ff9238',
+    cityStrength: 0.48,
     selected: '#c4360a',
-    outline: '#121318',
-    hover: '#d95b2c',
-    rim: '#8c8373',
-    night: 0.89,
-    twilight: '#d96b38',
-    twilightStrength: 0.09,
+    outline: '#ffffff',
+    hover: '#ff9659',
+    night: 0.56,
+    twilight: '#f0824a',
+    twilightStrength: 0.14,
     oceanSpec: '#ffffff',
-    oceanSpecStrength: 0.2,
+    oceanSpecStrength: 0.34,
+    cloudColor: '#ffffff',
+    cloudTwilight: '#ffd2b3',
+    cloudOpacity: 0.44,
+    atmoDay: '#7cc7ff',
+    atmoNight: '#4a76a8',
+    atmoStrength: 0.42,
+    haloDay: '#6bb8f5',
+    haloNight: '#89a7c7',
+    haloStrength: 0.34,
     pin: '#c4360a',
-    nodeDay: '#6e6659',
-    nodeNight: '#c4360a',
-    ring: '#9e9585',
-    ringMuted: '#b8b0a0',
+    pillarColor: '#c4360a',
+    pillarOpacity: 0.62,
+    ambientArc: '#c4360a',
+    ambientArcOpacity: 0.28,
+    ring: '#8c949e',
+    ringMuted: '#aeb5bd',
     beacon: '#c4360a',
     beaconSelected: '#ffffff',
-    atmosphere: '#a6967c',
-    atmosphereStrength: 0.15,
-    halo: '#c7b89f',
-    haloStrength: 0.2,
-    dust: '#7a7266',
+    dust: '#7a828c',
     dustWarm: '#c4360a',
-    dustOpacity: 0.24,
+    dustOpacity: 0.16,
   },
 }
 

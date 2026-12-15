@@ -7,15 +7,15 @@ import { subsolarPoint } from '../../lib/sun'
 import { GLOBE_LOOK, type ThemeMode } from '../../theme'
 import type { Country } from '../../services/radioApi'
 import { countryTones } from '../../lib/mapColors'
-import { haloFragment, haloVertex, mapFragment, nodeFragment, nodeVertex, starFragment, starVertex, vertex } from './shaders'
+import { cloudFragment, haloFragment, haloVertex, starFragment, starVertex, vertex, worldFragment } from './shaders'
 
 const EARTH_RADIUS = 2
-const RING_RADIUS = 2.28
+const RING_RADIUS = 2.34
 const Y_AXIS = new THREE.Vector3(0, 1, 0)
 
 const toVector = (lat: number, lon: number, radius: number) => new THREE.Vector3(...latLonToXYZ(lat, lon, radius))
 
-// --- paths: one fill + stroke Path2D per country, cached per canvas width ----------------------------------------
+// --- cached Natural Earth Path2D outlines per canvas width --------------------------------------------------------
 
 type Paths = { fill: Path2D; stroke: Path2D }
 const pathCache = new Map<string, Paths>()
@@ -56,26 +56,99 @@ function pathsFor(code: string, w: number, h: number): Paths {
   return paths
 }
 
-// --- canvas masks: tone map (hatching), border coverage, selection/hover ------------------------------------------
+// --- atlas & geographic distance-field masks ----------------------------------------------------------------------
 
-function paintToneMap(ctx: CanvasRenderingContext2D, w: number, h: number) {
+/** Packed RGB atlas: R = crisp land mask, G = neighbor-safe subtle country tone, B = crisp political borders. */
+function paintWorldAtlas(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.globalCompositeOperation = 'source-over'
   ctx.fillStyle = '#000000'
   ctx.fillRect(0, 0, w, h)
   const tones = countryTones(4)
   for (const { code } of BORDERS) {
-    const level = 51 * ((tones.get(code) ?? 0) + 1)
-    ctx.fillStyle = `rgb(${level}, ${level}, ${level})`
+    const g = 60 + (tones.get(code) ?? 0) * 65
+    ctx.fillStyle = `rgb(255, ${g}, 0)`
     ctx.fill(pathsFor(code, w, h).fill)
   }
-}
-
-function paintBorders(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.clearRect(0, 0, w, h)
-  ctx.strokeStyle = '#ffffff'
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.strokeStyle = 'rgb(0, 0, 255)'
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  ctx.lineWidth = Math.max(1.3, w / 2900)
+  ctx.lineWidth = Math.max(1.2, w / 3000)
   for (const { code } of BORDERS) ctx.stroke(pathsFor(code, w, h).stroke)
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+/**
+ * Packed RGB geographic field (1024x512):
+ * R = coastal ocean shelf falloff (bright near shorelines, 0 in deep sea)
+ * G = coast proximity inside land (bright near coasts, dark deep inland for mountain ranges)
+ * B = metropolitan & radio-broadcast density heatmap (modulates night-side city lights)
+ */
+function paintWorldField(ctx: CanvasRenderingContext2D, w: number, h: number, countries: Country[]) {
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.fillStyle = '#000000'
+  ctx.fillRect(0, 0, w, h)
+
+  // Pass 1 (R): Blurred land silhouettes produce smooth coastal shallow-water shelves
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.fillStyle = 'rgb(255, 0, 0)'
+  ctx.shadowColor = 'rgb(255, 0, 0)'
+  ctx.shadowBlur = Math.max(10, Math.round(w * 0.018))
+  for (const { code } of BORDERS) ctx.fill(pathsFor(code, w, h).fill)
+  ctx.restore()
+
+  // Pass 2 (G): Inverted ocean mask blurred inward gives coastal proximity vs deep inland elevation
+  const oceanBuf = document.createElement('canvas')
+  oceanBuf.width = w
+  oceanBuf.height = h
+  const octx = oceanBuf.getContext('2d')
+  if (octx) {
+    octx.fillStyle = 'rgb(0, 255, 0)'
+    octx.fillRect(0, 0, w, h)
+    octx.globalCompositeOperation = 'destination-out'
+    for (const { code } of BORDERS) octx.fill(pathsFor(code, w, h).fill)
+
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.shadowColor = 'rgb(0, 255, 0)'
+    ctx.shadowBlur = Math.max(12, Math.round(w * 0.024))
+    ctx.drawImage(oceanBuf, 0, 0)
+    ctx.drawImage(oceanBuf, 0, 0)
+    ctx.restore()
+  }
+
+  // Pass 3 (B): Metropolitan broadcast density heatmap from live Radio Browser station counts
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  const points: { lat: number; lon: number; weight: number }[] = countries.length > 0
+    ? countries.flatMap(c => {
+      const ll = centroidOf(c.code)
+      return ll ? [{ lat: ll[0], lon: ll[1], weight: Math.min(1, Math.log10(c.stationcount + 1) / 3.8) }] : []
+    })
+    : [
+      { lat: 35, lon: 139, weight: 1 }, { lat: 14, lon: 101, weight: 0.9 }, { lat: 51, lon: 10, weight: 1 },
+      { lat: 40, lon: -74, weight: 1 }, { lat: 34, lon: -118, weight: 0.9 }, { lat: -23, lon: -46, weight: 0.85 },
+      { lat: 28, lon: 77, weight: 0.9 }, { lat: 31, lon: 121, weight: 0.95 }, { lat: 48, lon: 2, weight: 0.95 },
+      { lat: -33, lon: 151, weight: 0.75 }, { lat: 55, lon: 37, weight: 0.85 }, { lat: 19, lon: -99, weight: 0.8 },
+    ]
+
+  for (const pt of points) {
+    const cx = ((pt.lon + 180) / 360) * w
+    const cy = ((90 - pt.lat) / 180) * h
+    const radius = w * (0.022 + pt.weight * 0.048)
+    for (const shift of [0, -w, w]) {
+      const grad = ctx.createRadialGradient(cx + shift, cy, 0, cx + shift, cy, radius)
+      grad.addColorStop(0, `rgba(0, 0, 255, ${(0.35 + pt.weight * 0.55).toFixed(2)})`)
+      grad.addColorStop(0.5, `rgba(0, 0, 255, ${(0.12 + pt.weight * 0.25).toFixed(2)})`)
+      grad.addColorStop(1, 'rgba(0, 0, 255, 0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.arc(cx + shift, cy, radius, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
 }
 
 function paintHighlight(ctx: CanvasRenderingContext2D, w: number, h: number, selected: string, hover: string | null) {
@@ -99,11 +172,11 @@ function paintHighlight(ctx: CanvasRenderingContext2D, w: number, h: number, sel
   ctx.fillStyle = 'rgb(255, 0, 0)'
   ctx.fill(fill)
   ctx.strokeStyle = 'rgb(0, 0, 255)'
-  ctx.lineWidth = Math.max(2.4, w / 1400)
+  ctx.lineWidth = Math.max(2.6, w / 1350)
   ctx.stroke(stroke)
 }
 
-function useCanvasTexture(width: number, srgb = false) {
+function useCanvasTexture(width: number) {
   const gl = useThree(s => s.gl)
   const size = Math.min(width, gl.capabilities.maxTextureSize)
   const layer = useMemo(() => {
@@ -111,10 +184,11 @@ function useCanvasTexture(width: number, srgb = false) {
     canvas.width = size
     canvas.height = size / 2
     const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
+    texture.colorSpace = THREE.NoColorSpace
+    texture.wrapS = THREE.RepeatWrapping
     texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
     return { canvas, texture, w: canvas.width, h: canvas.height }
-  }, [gl, size, srgb])
+  }, [gl, size])
   useEffect(() => () => layer.texture.dispose(), [layer])
   return layer
 }
@@ -130,62 +204,66 @@ function useSunDirection() {
   return sun
 }
 
-// --- the sphere ----------------------------------------------------------------------------------------------------
+// --- living Earth sphere ------------------------------------------------------------------------------------------
 
 type EarthProps = {
   theme: ThemeMode
   compact: boolean
+  countries: Country[]
   selected: string
   hover: string | null
   sun: THREE.Vector3
   beaconOn: boolean
   beaconPlaying: boolean
   beaconDir: THREE.Vector3
+  reduceMotion: boolean
   onPick: (e: ThreeEvent<MouseEvent>) => void
   onHover: (e: ThreeEvent<PointerEvent>) => void
   earthRef: React.RefObject<THREE.Mesh | null>
 }
 
-function Earth({ theme, compact, selected, hover, sun, beaconOn, beaconPlaying, beaconDir, onPick, onHover, earthRef }: EarthProps) {
+function Earth({ theme, compact, countries, selected, hover, sun, beaconOn, beaconPlaying, beaconDir, reduceMotion, onPick, onHover, earthRef }: EarthProps) {
   const look = GLOBE_LOOK[theme]
-  const width = compact ? 2048 : 4096
-  const tone = useCanvasTexture(width)
-  const border = useCanvasTexture(width)
+  const atlas = useCanvasTexture(compact ? 2048 : 4096)
+  const field = useCanvasTexture(1024)
   const highlight = useCanvasTexture(compact ? 1024 : 2048)
 
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
         vertexShader: vertex,
-        fragmentShader: mapFragment,
+        fragmentShader: worldFragment,
         uniforms: {
-          uToneMap: { value: tone.texture },
-          uBorderMap: { value: border.texture },
+          uAtlasMap: { value: atlas.texture },
+          uFieldMap: { value: field.texture },
           uHighlight: { value: highlight.texture },
-          uOcean: { value: new THREE.Color() },
           uOceanDeep: { value: new THREE.Color() },
-          uTone0: { value: new THREE.Color() },
-          uTone1: { value: new THREE.Color() },
-          uTone2: { value: new THREE.Color() },
-          uTone3: { value: new THREE.Color() },
-          uHatchColor: { value: new THREE.Color() },
-          uHatchAlpha: { value: 0.16 },
-          uHatchScale: { value: 1 },
+          uOceanMid: { value: new THREE.Color() },
+          uOceanShallow: { value: new THREE.Color() },
+          uLandLow: { value: new THREE.Color() },
+          uLandHigh: { value: new THREE.Color() },
+          uLandDesert: { value: new THREE.Color() },
+          uLandSnow: { value: new THREE.Color() },
           uBorderColor: { value: new THREE.Color() },
+          uBorderAlpha: { value: 0.22 },
           uCoastGlow: { value: new THREE.Color() },
+          uCoastGlowAlpha: { value: 0.5 },
           uGraticuleColor: { value: new THREE.Color() },
-          uGraticuleAlpha: { value: 0.085 },
+          uGraticuleAlpha: { value: 0.06 },
+          uCityCore: { value: new THREE.Color() },
+          uCityGlow: { value: new THREE.Color() },
+          uCityStrength: { value: 1.2 },
           uSelected: { value: new THREE.Color() },
           uOutline: { value: new THREE.Color() },
           uHover: { value: new THREE.Color() },
-          uRim: { value: new THREE.Color() },
-          uAtmoColor: { value: new THREE.Color() },
-          uAtmoStrength: { value: 0.36 },
-          uNight: { value: 0.56 },
+          uAtmoDay: { value: new THREE.Color() },
+          uAtmoNight: { value: new THREE.Color() },
+          uAtmoStrength: { value: 0.55 },
+          uNight: { value: 0.22 },
           uTwilight: { value: new THREE.Color() },
-          uTwilightStrength: { value: 0.24 },
+          uTwilightStrength: { value: 0.35 },
           uOceanSpec: { value: new THREE.Color() },
-          uOceanSpecStrength: { value: 0.14 },
+          uOceanSpecStrength: { value: 0.34 },
           uSun: { value: sun },
           uBeaconDir: { value: new THREE.Vector3(0, 1, 0) },
           uBeaconColor: { value: new THREE.Color() },
@@ -195,38 +273,41 @@ function Earth({ theme, compact, selected, hover, sun, beaconOn, beaconPlaying, 
           uTime: { value: 0 },
         },
       }),
-    [tone.texture, border.texture, highlight.texture, sun],
+    [atlas.texture, field.texture, highlight.texture, sun],
   )
 
   useEffect(() => () => material.dispose(), [material])
 
   useEffect(() => {
-    material.uniforms.uToneMap.value = tone.texture
-    material.uniforms.uBorderMap.value = border.texture
+    material.uniforms.uAtlasMap.value = atlas.texture
+    material.uniforms.uFieldMap.value = field.texture
     material.uniforms.uHighlight.value = highlight.texture
-  }, [material, tone.texture, border.texture, highlight.texture])
+  }, [material, atlas.texture, field.texture, highlight.texture])
 
   useEffect(() => {
     const u = material.uniforms
-    u.uOcean.value.set(look.ocean)
     u.uOceanDeep.value.set(look.oceanDeep)
-    u.uTone0.value.set(look.tones[0])
-    u.uTone1.value.set(look.tones[1])
-    u.uTone2.value.set(look.tones[2])
-    u.uTone3.value.set(look.tones[3])
-    u.uHatchColor.value.set(look.hatch)
-    u.uHatchAlpha.value = look.hatchAlpha
-    u.uHatchScale.value = compact ? 0.5 : 1
+    u.uOceanMid.value.set(look.oceanMid)
+    u.uOceanShallow.value.set(look.oceanShallow)
+    u.uLandLow.value.set(look.landLow)
+    u.uLandHigh.value.set(look.landHigh)
+    u.uLandDesert.value.set(look.landDesert)
+    u.uLandSnow.value.set(look.landSnow)
     u.uBorderColor.value.set(look.border)
+    u.uBorderAlpha.value = look.borderAlpha
     u.uCoastGlow.value.set(look.coastGlow)
+    u.uCoastGlowAlpha.value = look.coastGlowAlpha
     u.uGraticuleColor.value.set(look.graticule)
     u.uGraticuleAlpha.value = look.graticuleAlpha
+    u.uCityCore.value.set(look.cityCore)
+    u.uCityGlow.value.set(look.cityGlow)
+    u.uCityStrength.value = look.cityStrength
     u.uSelected.value.set(look.selected)
     u.uOutline.value.set(look.outline)
     u.uHover.value.set(look.hover)
-    u.uRim.value.set(look.rim)
-    u.uAtmoColor.value.set(look.atmosphere)
-    u.uAtmoStrength.value = look.atmosphereStrength
+    u.uAtmoDay.value.set(look.atmoDay)
+    u.uAtmoNight.value.set(look.atmoNight)
+    u.uAtmoStrength.value = look.atmoStrength
     u.uNight.value = look.night
     u.uTwilight.value.set(look.twilight)
     u.uTwilightStrength.value = look.twilightStrength
@@ -234,7 +315,7 @@ function Earth({ theme, compact, selected, hover, sun, beaconOn, beaconPlaying, 
     u.uOceanSpecStrength.value = look.oceanSpecStrength
     u.uBeaconColor.value.set(look.beacon)
     u.uBeaconSelected.value.set(look.beaconSelected)
-  }, [look, material, compact])
+  }, [look, material])
 
   useEffect(() => {
     const u = material.uniforms
@@ -244,18 +325,18 @@ function Earth({ theme, compact, selected, hover, sun, beaconOn, beaconPlaying, 
   }, [material, beaconDir, beaconOn, beaconPlaying])
 
   useEffect(() => {
-    const ctx = tone.canvas.getContext('2d')
+    const ctx = atlas.canvas.getContext('2d')
     if (!ctx) return
-    paintToneMap(ctx, tone.w, tone.h)
-    tone.texture.needsUpdate = true
-  }, [tone])
+    paintWorldAtlas(ctx, atlas.w, atlas.h)
+    atlas.texture.needsUpdate = true
+  }, [atlas])
 
   useEffect(() => {
-    const ctx = border.canvas.getContext('2d')
+    const ctx = field.canvas.getContext('2d')
     if (!ctx) return
-    paintBorders(ctx, border.w, border.h)
-    border.texture.needsUpdate = true
-  }, [border])
+    paintWorldField(ctx, field.w, field.h, countries)
+    field.texture.needsUpdate = true
+  }, [field, countries])
 
   useEffect(() => {
     const ctx = highlight.canvas.getContext('2d')
@@ -265,7 +346,7 @@ function Earth({ theme, compact, selected, hover, sun, beaconOn, beaconPlaying, 
   }, [highlight, selected, hover])
 
   useFrame(state => {
-    if (beaconOn && beaconPlaying) material.uniforms.uTime.value = state.clock.elapsedTime
+    if (!reduceMotion) material.uniforms.uTime.value = state.clock.elapsedTime
   })
 
   return (
@@ -275,119 +356,50 @@ function Earth({ theme, compact, selected, hover, sun, beaconOn, beaconPlaying, 
   )
 }
 
-// --- live world radio constellation: luminous nodes for every broadcasting country ---------------------------------
+// --- drifting 3D volumetric cloud sphere --------------------------------------------------------------------------
 
-function RadioConstellation({ countries, theme, sun, reduceMotion }: { countries: Country[]; theme: ThemeMode; sun: THREE.Vector3; reduceMotion: boolean }) {
+function CloudLayer({ theme, sun, reduceMotion }: { theme: ThemeMode; sun: THREE.Vector3; reduceMotion: boolean }) {
   const look = GLOBE_LOOK[theme]
-  const gl = useThree(s => s.gl)
-
-  const geometry = useMemo(() => {
-    const valid = countries
-      .map(c => ({ code: c.code, count: c.stationcount, latLon: centroidOf(c.code) }))
-      .filter((c): c is { code: string; count: number; latLon: LatLon } => Boolean(c.latLon))
-
-    const positions = new Float32Array(valid.length * 3)
-    const weights = new Float32Array(valid.length)
-    const phases = new Float32Array(valid.length)
-    const maxLog = Math.log10(Math.max(10, ...valid.map(v => v.count)) + 1)
-
-    valid.forEach((item, i) => {
-      const [x, y, z] = latLonToXYZ(item.latLon[0], item.latLon[1], EARTH_RADIUS + 0.016)
-      positions[i * 3] = x
-      positions[i * 3 + 1] = y
-      positions[i * 3 + 2] = z
-      weights[i] = Math.min(1, Math.log10(item.count + 1) / maxLog)
-      phases[i] = (item.code.charCodeAt(0) * 1.37 + item.code.charCodeAt(1) * 2.91) % (Math.PI * 2)
-    })
-
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-    geo.setAttribute('aWeight', new THREE.BufferAttribute(weights, 1))
-    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1))
-    return geo
-  }, [countries])
-
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        vertexShader: nodeVertex,
-        fragmentShader: nodeFragment,
+        vertexShader: vertex,
+        fragmentShader: cloudFragment,
         uniforms: {
-          uPixelRatio: { value: gl.getPixelRatio() },
-          uTime: { value: 0 },
-          uAnimate: { value: 1 },
           uSun: { value: sun },
-          uDayColor: { value: new THREE.Color() },
-          uNightColor: { value: new THREE.Color() },
-          uOpacity: { value: 0.9 },
+          uCloudColor: { value: new THREE.Color() },
+          uCloudTwilight: { value: new THREE.Color() },
+          uCloudOpacity: { value: 0.44 },
+          uTime: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
-        depthTest: true,
-        toneMapped: false,
       }),
-    [gl, sun],
+    [sun],
   )
 
   useEffect(() => {
-    material.uniforms.uDayColor.value.set(look.nodeDay)
-    material.uniforms.uNightColor.value.set(look.nodeNight)
-    material.uniforms.uOpacity.value = theme === 'dark' ? 0.92 : 0.65
-    material.uniforms.uAnimate.value = reduceMotion ? 0 : 1
-    material.blending = theme === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending
-    material.needsUpdate = true
-  }, [look, theme, material, reduceMotion])
+    material.uniforms.uCloudColor.value.set(look.cloudColor)
+    material.uniforms.uCloudTwilight.value.set(look.cloudTwilight)
+    material.uniforms.uCloudOpacity.value = look.cloudOpacity
+  }, [look, material])
 
-  useEffect(() => () => { geometry.dispose(); material.dispose() }, [geometry, material])
+  useEffect(() => () => material.dispose(), [material])
 
   useFrame(state => {
-    material.uniforms.uPixelRatio.value = gl.getPixelRatio()
     if (!reduceMotion) material.uniforms.uTime.value = state.clock.elapsedTime
   })
 
-  if (countries.length === 0) return null
-  return <points geometry={geometry} material={material} raycast={() => null} renderOrder={2} />
-}
-
-// --- selected country 3D signal spire -----------------------------------------------------------------------------
-
-function SignalSpire({ latLon, color }: { latLon: LatLon; color: string }) {
-  const { lineGeo, tipPos, ringTransform } = useMemo(() => {
-    const base = toVector(...latLon, EARTH_RADIUS + 0.005)
-    const tip = toVector(...latLon, EARTH_RADIUS + 0.16)
-    const lineGeo = new THREE.BufferGeometry().setFromPoints([base, tip])
-    const normal = base.clone().normalize()
-    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal)
-    const ringPos = toVector(...latLon, EARTH_RADIUS + 0.01)
-    return { lineGeo, tipPos: tip, ringTransform: { position: ringPos, quaternion: quat } }
-  }, [latLon])
-
-  useEffect(() => () => lineGeo.dispose(), [lineGeo])
-
-  const lineObj = useMemo(
-    () => new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9, toneMapped: false })),
-    [lineGeo, color],
-  )
-  useEffect(() => () => { (lineObj.material as THREE.Material).dispose() }, [lineObj])
-
   return (
-    <group>
-      <primitive object={lineObj} raycast={() => null} />
-      <mesh position={tipPos} raycast={() => null}>
-        <sphereGeometry args={[0.026, 14, 14]} />
-        <meshBasicMaterial color={color} toneMapped={false} />
-      </mesh>
-      <mesh position={ringTransform.position} quaternion={ringTransform.quaternion} raycast={() => null}>
-        <ringGeometry args={[0.032, 0.048, 24]} />
-        <meshBasicMaterial color={color} transparent opacity={0.75} side={THREE.DoubleSide} toneMapped={false} />
-      </mesh>
-    </group>
+    <mesh material={material} scale={1.016} raycast={() => null} renderOrder={1}>
+      <sphereGeometry args={[EARTH_RADIUS, 72, 72]} />
+    </mesh>
   )
 }
 
-// --- atmospheric limb corona + soft twinkling starfield -----------------------------------------------------------
+// --- outer Rayleigh scattering atmospheric corona -----------------------------------------------------------------
 
-function Halo({ theme, sun }: { theme: ThemeMode; sun: THREE.Vector3 }) {
+function AtmosphereCorona({ theme, sun }: { theme: ThemeMode; sun: THREE.Vector3 }) {
   const look = GLOBE_LOOK[theme]
   const material = useMemo(
     () =>
@@ -395,10 +407,11 @@ function Halo({ theme, sun }: { theme: ThemeMode; sun: THREE.Vector3 }) {
         vertexShader: haloVertex,
         fragmentShader: haloFragment,
         uniforms: {
-          uColor: { value: new THREE.Color() },
-          uSunColor: { value: new THREE.Color() },
+          uHaloDay: { value: new THREE.Color() },
+          uHaloNight: { value: new THREE.Color() },
+          uTwilight: { value: new THREE.Color() },
           uSun: { value: sun },
-          uStrength: { value: 0 },
+          uStrength: { value: 0.5 },
         },
         transparent: true,
         depthWrite: false,
@@ -410,8 +423,9 @@ function Halo({ theme, sun }: { theme: ThemeMode; sun: THREE.Vector3 }) {
   )
 
   useEffect(() => {
-    material.uniforms.uColor.value.set(look.halo)
-    material.uniforms.uSunColor.value.set(look.twilight)
+    material.uniforms.uHaloDay.value.set(look.haloDay)
+    material.uniforms.uHaloNight.value.set(look.haloNight)
+    material.uniforms.uTwilight.value.set(look.twilight)
     material.uniforms.uStrength.value = look.haloStrength
     material.blending = theme === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending
     material.needsUpdate = true
@@ -420,11 +434,229 @@ function Halo({ theme, sun }: { theme: ThemeMode; sun: THREE.Vector3 }) {
   useEffect(() => () => material.dispose(), [material])
 
   return (
-    <mesh material={material} scale={1.13} renderOrder={-1} raycast={() => null}>
+    <mesh material={material} scale={1.15} renderOrder={-1} raycast={() => null}>
       <sphereGeometry args={[EARTH_RADIUS, 64, 64]} />
     </mesh>
   )
 }
+
+// --- 3D instanced glowing broadcast light pillars across top radio nations ----------------------------------------
+
+const MAX_PILLARS = 90
+
+function RadioPillarField({ countries, selectedCode, theme }: { countries: Country[]; selectedCode: string; theme: ThemeMode }) {
+  const look = GLOBE_LOOK[theme]
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+  const capRef = useRef<THREE.InstancedMesh>(null)
+
+  const items = useMemo(() => {
+    const valid = countries
+      .filter(c => c.code !== selectedCode)
+      .map(c => ({ code: c.code, count: c.stationcount, latLon: centroidOf(c.code) }))
+      .filter((c): c is { code: string; count: number; latLon: LatLon } => Boolean(c.latLon))
+      .slice(0, MAX_PILLARS)
+    const maxLog = Math.log10(Math.max(10, ...valid.map(v => v.count)) + 1)
+    return valid.map(v => ({
+      ...v,
+      weight: Math.min(1, Math.log10(v.count + 1) / maxLog),
+    }))
+  }, [countries, selectedCode])
+
+  const pillarGeo = useMemo(() => {
+    const geo = new THREE.CylinderGeometry(0.0018, 0.0075, 1, 6, 1, true)
+    geo.translate(0, 0.5, 0)
+    return geo
+  }, [])
+
+  const capGeo = useMemo(() => new THREE.SphereGeometry(0.011, 8, 8), [])
+
+  useEffect(() => () => { pillarGeo.dispose(); capGeo.dispose() }, [pillarGeo, capGeo])
+
+  useEffect(() => {
+    const pillars = meshRef.current
+    const caps = capRef.current
+    if (!pillars || !caps) return
+    const dummy = new THREE.Object3D()
+    const up = new THREE.Vector3(0, 1, 0)
+    const normal = new THREE.Vector3()
+    const base = new THREE.Vector3()
+
+    items.forEach((item, i) => {
+      const h = 0.04 + item.weight ** 1.45 * 0.21
+      base.set(...latLonToXYZ(item.latLon[0], item.latLon[1], EARTH_RADIUS + 0.006))
+      normal.copy(base).normalize()
+      dummy.position.copy(base)
+      dummy.quaternion.setFromUnitVectors(up, normal)
+      dummy.scale.set(1, h, 1)
+      dummy.updateMatrix()
+      pillars.setMatrixAt(i, dummy.matrix)
+
+      dummy.position.copy(normal).multiplyScalar(EARTH_RADIUS + 0.008 + h)
+      dummy.scale.setScalar(0.55 + item.weight * 0.75)
+      dummy.updateMatrix()
+      caps.setMatrixAt(i, dummy.matrix)
+    })
+    pillars.count = items.length
+    caps.count = items.length
+    pillars.instanceMatrix.needsUpdate = true
+    caps.instanceMatrix.needsUpdate = true
+  }, [items])
+
+  if (items.length === 0) return null
+
+  return (
+    <group>
+      <instancedMesh ref={meshRef} args={[pillarGeo, undefined, MAX_PILLARS]} raycast={() => null} renderOrder={2}>
+        <meshBasicMaterial
+          color={look.pillarColor}
+          transparent
+          opacity={look.pillarOpacity * 0.52}
+          blending={theme === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </instancedMesh>
+      <instancedMesh ref={capRef} args={[capGeo, undefined, MAX_PILLARS]} raycast={() => null} renderOrder={3}>
+        <meshBasicMaterial
+          color={look.pillarColor}
+          transparent
+          opacity={look.pillarOpacity}
+          blending={theme === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </instancedMesh>
+    </group>
+  )
+}
+
+// --- ambient live shortwave radio arcs continuously circling the ionosphere ---------------------------------------
+
+const AMBIENT_LINKS: [string, string][] = [
+  ['TH', 'JP'],
+  ['GB', 'US'],
+  ['DE', 'BR'],
+  ['FR', 'ZA'],
+  ['JP', 'AU'],
+  ['US', 'DE'],
+  ['IN', 'GB'],
+]
+
+function AmbientRadioNetwork({ theme, reduceMotion }: { theme: ThemeMode; reduceMotion: boolean }) {
+  const look = GLOBE_LOOK[theme]
+  const packetRefs = useRef<(THREE.Mesh | null)[]>([])
+
+  const arcs = useMemo(() => {
+    return AMBIENT_LINKS.flatMap(([fromCode, toCode], idx) => {
+      const from = centroidOf(fromCode)
+      const to = centroidOf(toCode)
+      if (!from || !to) return []
+      const a = toVector(...from, 1)
+      const b = toVector(...to, 1)
+      const angle = a.angleTo(b)
+      const rotation = new THREE.Quaternion().setFromUnitVectors(a, b)
+      const step = new THREE.Quaternion()
+      const pts = Array.from({ length: 48 }, (_, i) => {
+        const t = i / 47
+        return a.clone().applyQuaternion(step.identity().slerp(rotation, t)).multiplyScalar(EARTH_RADIUS + 0.03 + Math.sin(Math.PI * t) * Math.max(0.16, angle * 0.27))
+      })
+      const curve = new THREE.CatmullRomCurve3(pts)
+      const geometry = new THREE.BufferGeometry().setFromPoints(curve.getPoints(72))
+      const material = new THREE.LineBasicMaterial({
+        color: look.ambientArc,
+        transparent: true,
+        opacity: look.ambientArcOpacity,
+        blending: theme === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending,
+        depthWrite: false,
+        toneMapped: false,
+      })
+      const line = new THREE.Line(geometry, material)
+      return [{ id: `${fromCode}-${toCode}`, curve, geometry, material, line, phase: idx * 0.17, speed: 0.11 + (idx % 3) * 0.035 }]
+    })
+  }, [look.ambientArc, look.ambientArcOpacity, theme])
+
+  useEffect(() => () => {
+    for (const a of arcs) {
+      a.geometry.dispose()
+      a.material.dispose()
+    }
+  }, [arcs])
+
+  useFrame(state => {
+    const tBase = reduceMotion ? 0.35 : state.clock.elapsedTime
+    arcs.forEach((arc, i) => {
+      const m = packetRefs.current[i]
+      if (!m) return
+      const u = (tBase * arc.speed + arc.phase) % 1
+      m.position.copy(arc.curve.getPointAt(u))
+      const fade = Math.sin(u * Math.PI)
+      ;(m.material as THREE.MeshBasicMaterial).opacity = fade * Math.min(1, look.ambientArcOpacity * 2.8)
+    })
+  })
+
+  return (
+    <group>
+      {arcs.map((arc, i) => (
+        <group key={arc.id}>
+          <primitive object={arc.line} raycast={() => null} />
+          <mesh
+            ref={el => { packetRefs.current[i] = el }}
+            raycast={() => null}
+            renderOrder={3}
+          >
+            <sphereGeometry args={[0.022, 10, 10]} />
+            <meshBasicMaterial
+              color={look.ambientArc}
+              transparent
+              opacity={0.75}
+              blending={theme === 'dark' ? THREE.AdditiveBlending : THREE.NormalBlending}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
+
+// --- selected country hero 3D signal spire ------------------------------------------------------------------------
+
+function SignalSpire({ latLon, color }: { latLon: LatLon; color: string }) {
+  const { lineGeo, tipPos, ringTransform } = useMemo(() => {
+    const base = toVector(...latLon, EARTH_RADIUS + 0.008)
+    const tip = toVector(...latLon, EARTH_RADIUS + 0.22)
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([base, tip])
+    const normal = base.clone().normalize()
+    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal)
+    const ringPos = toVector(...latLon, EARTH_RADIUS + 0.015)
+    return { lineGeo, tipPos: tip, ringTransform: { position: ringPos, quaternion: quat } }
+  }, [latLon])
+
+  useEffect(() => () => lineGeo.dispose(), [lineGeo])
+
+  const lineObj = useMemo(
+    () => new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95, toneMapped: false })),
+    [lineGeo, color],
+  )
+  useEffect(() => () => { (lineObj.material as THREE.Material).dispose() }, [lineObj])
+
+  return (
+    <group>
+      <primitive object={lineObj} raycast={() => null} />
+      <mesh position={tipPos} raycast={() => null} renderOrder={4}>
+        <sphereGeometry args={[0.032, 14, 14]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      <mesh position={ringTransform.position} quaternion={ringTransform.quaternion} raycast={() => null} renderOrder={4}>
+        <ringGeometry args={[0.036, 0.056, 24]} />
+        <meshBasicMaterial color={color} transparent opacity={0.85} side={THREE.DoubleSide} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+// --- multi-spectral deep-space bokeh starfield --------------------------------------------------------------------
 
 function StarField({ theme, reduceMotion }: { theme: ThemeMode; reduceMotion: boolean }) {
   const look = GLOBE_LOOK[theme]
@@ -432,24 +664,24 @@ function StarField({ theme, reduceMotion }: { theme: ThemeMode; reduceMotion: bo
   const points = useRef<THREE.Points>(null)
 
   const geometry = useMemo(() => {
-    const count = 420
+    const count = 1100
     const positions = new Float32Array(count * 3)
     const sizes = new Float32Array(count)
     const phases = new Float32Array(count)
     const warms = new Float32Array(count)
-    let seed = 2026
+    let seed = 4207
     const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
     for (let i = 0; i < count; i++) {
-      const radius = 16 + rand() * 24
+      const radius = 15 + rand() * 34
       const theta = rand() * Math.PI * 2
       const y = rand() * 2 - 1
       const ring = Math.sqrt(1 - y * y)
       positions[i * 3] = radius * ring * Math.cos(theta)
       positions[i * 3 + 1] = radius * y
       positions[i * 3 + 2] = radius * ring * Math.sin(theta)
-      sizes[i] = 1.6 + rand() ** 2.4 * 5.2
+      sizes[i] = 1.4 + rand() ** 2.6 * 6.2
       phases[i] = rand() * Math.PI * 2
-      warms[i] = rand() > 0.7 ? 1 : rand() * 0.35
+      warms[i] = rand() > 0.68 ? 0.8 + rand() * 0.2 : rand() * 0.3
     }
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
@@ -470,7 +702,7 @@ function StarField({ theme, reduceMotion }: { theme: ThemeMode; reduceMotion: bo
           uAnimate: { value: 1 },
           uColorCool: { value: new THREE.Color() },
           uColorWarm: { value: new THREE.Color() },
-          uOpacity: { value: 0.85 },
+          uOpacity: { value: 0.9 },
         },
         transparent: true,
         depthWrite: false,
@@ -496,39 +728,15 @@ function StarField({ theme, reduceMotion }: { theme: ThemeMode; reduceMotion: bo
     material.uniforms.uTime.value = state.clock.elapsedTime
     if (points.current) {
       const dt = Math.min(delta, 0.05)
-      points.current.rotation.y += dt * 0.012
-      points.current.rotation.x += dt * 0.0025
+      points.current.rotation.y += dt * 0.009
+      points.current.rotation.x += dt * 0.002
     }
   })
 
   return <points ref={points} geometry={geometry} material={material} raycast={() => null} />
 }
 
-// --- tilted equatorial orbit ring for 3D parallax depth ------------------------------------------------------------
-
-function EquatorialOrbit({ theme }: { theme: ThemeMode }) {
-  const look = GLOBE_LOOK[theme]
-  const geo = useMemo(() => {
-    const pts: THREE.Vector3[] = []
-    const r = EARTH_RADIUS * 1.18
-    for (let i = 0; i < 140; i++) {
-      const a = (i / 140) * Math.PI * 2
-      pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r))
-    }
-    return new THREE.BufferGeometry().setFromPoints(pts)
-  }, [])
-  useEffect(() => () => geo.dispose(), [geo])
-
-  return (
-    <group rotation={[0.41, 0, 0.14]}>
-      <lineLoop geometry={geo} raycast={() => null}>
-        <lineBasicMaterial color={look.ring} transparent opacity={theme === 'dark' ? 0.22 : 0.28} toneMapped={false} />
-      </lineLoop>
-    </group>
-  )
-}
-
-// --- calibrated astrolabe bezel: camera-facing tuning ring with 72 ticks & longitude vernier ----------------------
+// --- calibrated subtle orbital gimbal ring ------------------------------------------------------------------------
 
 function markerAngle(code: string) {
   const lon = centroidOf(code)?.[1] ?? 0
@@ -545,39 +753,28 @@ function AstrolabeRing({ theme, selectedCode, reduceMotion }: { theme: ThemeMode
   const angle = useRef(markerAngle(selectedCode))
   const target = useRef(angle.current)
 
-  const { ringGeo, outerRingGeo, ticksGeo } = useMemo(() => {
-    const makeCircle = (r: number) => {
-      const pts: THREE.Vector3[] = []
-      for (let i = 0; i < 180; i++) {
-        const a = (i / 180) * Math.PI * 2
-        pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0))
-      }
-      return new THREE.BufferGeometry().setFromPoints(pts)
+  const { ringGeo, ticksGeo } = useMemo(() => {
+    const pts: THREE.Vector3[] = []
+    for (let i = 0; i < 180; i++) {
+      const a = (i / 180) * Math.PI * 2
+      pts.push(new THREE.Vector3(Math.cos(a) * RING_RADIUS, Math.sin(a) * RING_RADIUS, 0))
     }
     const tickPts: THREE.Vector3[] = []
     for (let i = 0; i < RING_TICKS; i++) {
       const a = (i * 2 * Math.PI) / RING_TICKS
       const major = i % 6 === 0
       const cardinal = i % 18 === 0
-      const length = cardinal ? 0.12 : major ? 0.075 : 0.036
+      const length = cardinal ? 0.1 : major ? 0.06 : 0.028
       const r1 = RING_RADIUS - length
       tickPts.push(new THREE.Vector3(Math.cos(a) * r1, Math.sin(a) * r1, 0), new THREE.Vector3(Math.cos(a) * RING_RADIUS, Math.sin(a) * RING_RADIUS, 0))
     }
     return {
-      ringGeo: makeCircle(RING_RADIUS),
-      outerRingGeo: makeCircle(RING_RADIUS + 0.055),
+      ringGeo: new THREE.BufferGeometry().setFromPoints(pts),
       ticksGeo: new THREE.BufferGeometry().setFromPoints(tickPts),
     }
   }, [])
 
-  useEffect(
-    () => () => {
-      ringGeo.dispose()
-      outerRingGeo.dispose()
-      ticksGeo.dispose()
-    },
-    [ringGeo, outerRingGeo, ticksGeo],
-  )
+  useEffect(() => () => { ringGeo.dispose(); ticksGeo.dispose() }, [ringGeo, ticksGeo])
 
   useEffect(() => {
     target.current = markerAngle(selectedCode)
@@ -597,21 +794,18 @@ function AstrolabeRing({ theme, selectedCode, reduceMotion }: { theme: ThemeMode
   return (
     <group ref={group}>
       <lineLoop geometry={ringGeo} raycast={() => null}>
-        <lineBasicMaterial color={look.ring} transparent opacity={theme === 'dark' ? 0.44 : 0.5} toneMapped={false} />
-      </lineLoop>
-      <lineLoop geometry={outerRingGeo} raycast={() => null}>
-        <lineBasicMaterial color={look.ring} transparent opacity={theme === 'dark' ? 0.14 : 0.2} toneMapped={false} />
+        <lineBasicMaterial color={look.ring} transparent opacity={theme === 'dark' ? 0.28 : 0.36} toneMapped={false} />
       </lineLoop>
       <lineSegments geometry={ticksGeo} raycast={() => null}>
-        <lineBasicMaterial color={look.ringMuted} transparent opacity={theme === 'dark' ? 0.58 : 0.65} toneMapped={false} />
+        <lineBasicMaterial color={look.ringMuted} transparent opacity={theme === 'dark' ? 0.44 : 0.5} toneMapped={false} />
       </lineSegments>
       <group ref={marker} rotation={[0, 0, angle.current]}>
-        <mesh position={[RING_RADIUS + 0.055, 0, 0]} raycast={() => null}>
-          <circleGeometry args={[0.044, 24]} />
+        <mesh position={[RING_RADIUS + 0.04, 0, 0]} raycast={() => null}>
+          <circleGeometry args={[0.04, 24]} />
           <meshBasicMaterial color={look.pin} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[RING_RADIUS - 0.08, 0, 0]} raycast={() => null}>
-          <planeGeometry args={[0.16, 0.014]} />
+        <mesh position={[RING_RADIUS - 0.075, 0, 0]} raycast={() => null}>
+          <planeGeometry args={[0.14, 0.013]} />
           <meshBasicMaterial color={look.pin} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       </group>
@@ -633,7 +827,7 @@ function BeaconProjector({ code, onProject }: {
   const { position, normal } = useMemo(() => {
     const c = centroidOf(code)
     if (!c) return { position: null, normal: null }
-    const pos = toVector(c[0], c[1], EARTH_RADIUS + 0.17)
+    const pos = toVector(c[0], c[1], EARTH_RADIUS + 0.23)
     return { position: pos, normal: pos.clone().normalize() }
   }, [code])
 
@@ -671,7 +865,7 @@ function SignalArc({ from, to, color, onDone }: { from: LatLon; to: LatLon; colo
     const step = new THREE.Quaternion()
     const pts = Array.from({ length: 72 }, (_, i) => {
       const t = i / 71
-      return a.clone().applyQuaternion(step.identity().slerp(rotation, t)).multiplyScalar(EARTH_RADIUS + 0.016 + Math.sin(Math.PI * t) * Math.max(0.18, angle * 0.34))
+      return a.clone().applyQuaternion(step.identity().slerp(rotation, t)).multiplyScalar(EARTH_RADIUS + 0.03 + Math.sin(Math.PI * t) * Math.max(0.22, angle * 0.38))
     })
     const curve = new THREE.CatmullRomCurve3(pts)
     const geometry = new THREE.BufferGeometry().setFromPoints(curve.getPoints(160))
@@ -681,13 +875,7 @@ function SignalArc({ from, to, color, onDone }: { from: LatLon; to: LatLon; colo
     return { curve, geometry, material, line }
   }, [from, to, color])
 
-  useEffect(
-    () => () => {
-      geometry.dispose()
-      material.dispose()
-    },
-    [geometry, material],
-  )
+  useEffect(() => () => { geometry.dispose(); material.dispose() }, [geometry, material])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -695,7 +883,7 @@ function SignalArc({ from, to, color, onDone }: { from: LatLon; to: LatLon; colo
     const count = geometry.attributes.position.count
     const drawn = Math.min(1, age.current / 0.85)
     geometry.setDrawRange(0, Math.max(2, Math.floor(count * drawn)))
-    material.opacity = age.current > 1.3 ? Math.max(0, 1 - (age.current - 1.3) / 0.75) : 0.95
+    material.opacity = age.current > 1.3 ? Math.max(0, 1 - (age.current - 1.3) / 0.75) : 0.98
     const pos = curve.getPointAt(Math.min(1, age.current / 0.9))
     if (pulse.current) {
       pulse.current.position.copy(pos)
@@ -703,7 +891,7 @@ function SignalArc({ from, to, color, onDone }: { from: LatLon; to: LatLon; colo
     }
     if (glow.current) {
       glow.current.position.copy(pos)
-      ;(glow.current.material as THREE.MeshBasicMaterial).opacity = material.opacity * 0.35
+      ;(glow.current.material as THREE.MeshBasicMaterial).opacity = material.opacity * 0.38
     }
     if (age.current > 2.05 && !done.current) {
       done.current = true
@@ -715,12 +903,12 @@ function SignalArc({ from, to, color, onDone }: { from: LatLon; to: LatLon; colo
     <>
       <primitive object={line} raycast={() => null} />
       <mesh ref={pulse} raycast={() => null}>
-        <sphereGeometry args={[0.038, 12, 12]} />
+        <sphereGeometry args={[0.042, 12, 12]} />
         <meshBasicMaterial color={color} transparent toneMapped={false} />
       </mesh>
       <mesh ref={glow} raycast={() => null}>
-        <sphereGeometry args={[0.09, 12, 12]} />
-        <meshBasicMaterial color={color} transparent opacity={0.35} depthWrite={false} toneMapped={false} />
+        <sphereGeometry args={[0.1, 12, 12]} />
+        <meshBasicMaterial color={color} transparent opacity={0.38} depthWrite={false} toneMapped={false} />
       </mesh>
     </>
   )
@@ -753,9 +941,9 @@ function CameraRig({ focus, bottomInset, rightInset, reduceMotion, spin, compact
 
   useEffect(() => {
     const t = Math.tan((camera.fov * Math.PI) / 360)
-    const visibleHeight = Math.max(size.height - bottomInset - (compact ? 64 : 156), 180)
+    const visibleHeight = Math.max(size.height - bottomInset - (compact ? 64 : 152), 180)
     const visibleWidth = Math.max(size.width - rightInset - (compact ? 16 : 64), 240)
-    const diameter = compact ? 4.75 : 5.05
+    const diameter = compact ? 4.85 : 5.15
     const byHeight = (diameter * size.height) / (visibleHeight * 2 * t)
     const byWidth = (diameter * size.width) / (visibleWidth * 2 * t * (size.width / size.height))
     fitDistance.current = Math.max(byHeight, byWidth, 5.15) * 1.03
@@ -917,22 +1105,25 @@ export function GlobeScene({ theme, countries, selectedCode, focusKey, playing, 
         zoomCommand={zoomCommand}
       />
       <StarField theme={theme} reduceMotion={reduceMotion} />
-      <Halo theme={theme} sun={sun} />
-      <EquatorialOrbit theme={theme} />
+      <AtmosphereCorona theme={theme} sun={sun} />
       <Earth
         theme={theme}
         compact={compact}
+        countries={countries}
         selected={selectedCode}
         hover={hover}
         sun={sun}
         beaconOn={Boolean(playing)}
         beaconPlaying={Boolean(playing?.isPlaying)}
         beaconDir={beaconDir}
+        reduceMotion={reduceMotion}
         onPick={handlePick}
         onHover={handleHover}
         earthRef={earthRef}
       />
-      <RadioConstellation countries={countries} theme={theme} sun={sun} reduceMotion={reduceMotion} />
+      <CloudLayer theme={theme} sun={sun} reduceMotion={reduceMotion} />
+      <RadioPillarField countries={countries} selectedCode={selectedCode} theme={theme} />
+      <AmbientRadioNetwork theme={theme} reduceMotion={reduceMotion} />
       <AstrolabeRing theme={theme} selectedCode={selectedCode} reduceMotion={reduceMotion} />
       {selectedLatLon && <SignalSpire latLon={selectedLatLon} color={look.pin} />}
       {playing && pinLatLon && <BeaconProjector code={playing.code} onProject={onBeaconProject} />}
