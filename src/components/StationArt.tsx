@@ -7,7 +7,7 @@ type Props = { station: RadioStation; theme: ThemeMode; className?: string; mono
 
 const usable = (favicon?: string) => (favicon?.startsWith('https://') ? favicon : null)
 
-/** Framed station logo, optionally monochrome ink; falls back to an offline-safe letterplate when missing, http-only, or broken. */
+/** Framed station emblem; falls back to an offline-safe serif letterplate when missing, http-only, or broken. */
 export function StationArt({ station, theme, className, mono = false }: Props) {
   const [failed, setFailed] = useState<string | null>(null)
   const src = usable(station.favicon)
@@ -15,8 +15,8 @@ export function StationArt({ station, theme, className, mono = false }: Props) {
   return (
     <span
       className={cn(
-        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border',
-        showLogo ? 'bg-white' : 'bg-surface-raised',
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80',
+        showLogo ? 'bg-white' : 'bg-surface-muted',
         className,
       )}
     >
@@ -28,7 +28,7 @@ export function StationArt({ station, theme, className, mono = false }: Props) {
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(src)}
-          className={cn('size-full object-contain p-1.5', mono && 'grayscale')}
+          className={cn('size-full object-contain p-1.5', mono && 'grayscale contrast-95')}
         />
       ) : (
         <img src={avatarUrl(theme, station.name)} alt="" className="size-full object-cover" />

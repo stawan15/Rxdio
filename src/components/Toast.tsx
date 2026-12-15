@@ -3,11 +3,11 @@ export function Toast({ message }: { message: string | null }) {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--player-h)+16px)] z-70 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--player-h)+18px)] z-70 flex justify-center px-4"
     >
-      <p className="flex max-w-sm animate-fade-in items-center gap-2.5 rounded-lg border border-border bg-surface-raised px-4 py-2.5 text-sm font-medium shadow-dropdown">
-        <span aria-hidden="true" className="h-4 w-[3px] shrink-0 rounded-full bg-accent" />
-        {message}
+      <p className="glass-dock flex max-w-md animate-fade-in items-center gap-2.5 rounded-2xl px-4 py-2.5 text-sm font-medium text-foreground">
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+        <span>{message}</span>
       </p>
     </div>
   )

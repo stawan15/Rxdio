@@ -5,7 +5,7 @@ import type { RadioStation } from '../services/radioApi'
 import { Dialog } from './Dialog'
 import { Icon } from './icons'
 
-const field = 'h-12 min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-4 text-base outline-none transition-colors placeholder:text-foreground-muted focus:border-accent'
+const field = 'h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-muted/70 px-4 text-base outline-none transition-colors placeholder:text-foreground-muted focus:border-accent focus:bg-surface-raised'
 
 function NewPlaylistForm({ onCreate }: { onCreate: (name: string) => Promise<void> | void }) {
   const [name, setName] = useState('')
@@ -28,7 +28,7 @@ function NewPlaylistForm({ onCreate }: { onCreate: (name: string) => Promise<voi
         maxLength={60}
         className={field}
       />
-      <button type="submit" disabled={!name.trim()} className="h-12 shrink-0 cursor-pointer rounded-lg bg-accent px-5 font-semibold text-accent-fg transition-[opacity,transform] hover:opacity-90 active:translate-y-px disabled:opacity-40">Add</button>
+      <button type="submit" disabled={!name.trim()} className="h-12 shrink-0 cursor-pointer rounded-xl bg-accent px-5 font-semibold text-accent-fg shadow-[var(--c-shadow-accent)] transition-[opacity,transform] hover:opacity-95 active:scale-95 disabled:opacity-40">Add</button>
     </form>
   )
 }
@@ -58,7 +58,7 @@ export function PlaylistPicker({ station, playlists, onToggle, onCreate, onClose
                       type="button"
                       onClick={() => onToggle(p.id, station)}
                       aria-pressed={added}
-                      className={cn('flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-surface-muted', added && 'bg-selected hover:bg-selected')}
+                      className={cn('flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 text-left transition-colors hover:bg-surface-muted', added && 'bg-selected ring-1 ring-accent/35 hover:bg-selected')}
                     >
                       <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
                       <span className="font-mono text-[0.66rem] tabular-nums text-foreground-muted">{p.stations.length}</span>
@@ -101,7 +101,7 @@ export function PlaylistManager({ open, playlists, onCreate, onRename, onDelete,
         {playlists.length === 0 && <p className="py-4 text-center text-sm text-foreground-muted">No playlists yet. Create your first one below.</p>}
         <ul className="flex flex-col gap-2">
           {playlists.map(p => (
-            <li key={p.id} className="flex items-center gap-1 rounded-xl border border-border bg-surface-muted pl-4 pr-1">
+            <li key={p.id} className="flex items-center gap-1 rounded-2xl border border-border bg-surface-muted/60 pl-4 pr-1.5">
               {editing?.id === p.id ? (
                 <input
                   autoFocus
@@ -119,7 +119,7 @@ export function PlaylistManager({ open, playlists, onCreate, onRename, onDelete,
                   <span className="block font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">{p.stations.length} stations</span>
                 </span>
               )}
-              <button type="button" onClick={() => setEditing({ id: p.id, draft: p.name })} aria-label={`Rename ${p.name}`} className="flex size-11 cursor-pointer items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground">
+              <button type="button" onClick={() => setEditing({ id: p.id, draft: p.name })} aria-label={`Rename ${p.name}`} className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground">
                 <Icon name="edit" size={17} />
               </button>
               <button
@@ -132,7 +132,7 @@ export function PlaylistManager({ open, playlists, onCreate, onRename, onDelete,
                 onBlur={() => setConfirmDelete(null)}
                 aria-label={confirmDelete === p.id ? `Confirm delete ${p.name}` : `Delete ${p.name}`}
                 className={cn(
-                  'flex h-11 cursor-pointer items-center justify-center rounded-full px-3 font-mono text-[0.62rem] font-semibold uppercase tracking-wider text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground',
+                  'flex h-11 cursor-pointer items-center justify-center rounded-xl px-3 font-mono text-[0.62rem] font-semibold uppercase tracking-wider text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground',
                   confirmDelete === p.id && 'bg-foreground text-surface hover:bg-foreground hover:text-surface',
                 )}
               >

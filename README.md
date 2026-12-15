@@ -4,14 +4,14 @@ Live radio from around the world on an interactive 3D globe — built as a phone
 
 ## Features
 
-- **Interactive globe** — a minimal engraved atlas: four subtle land tones and hatch patterns so every country differs from its neighbours, one thin camera-facing ring with sparse ticks and an accent marker at the selected longitude, a real-time night side, and a beacon whose rings ripple out from the playing station. Tap any country to fly there and see its stations; pinch/drag to explore.
-- **Easy on a phone** — the station list is a draggable bottom sheet (peek / half / full), 44px touch targets, safe-area aware. On desktop it's a side panel.
-- **Player** — mini player + full-screen player, previous/next, sleep timer, lock-screen controls, auto-reconnect, HLS support.
-- **Scan** — plays a random station and flies the globe to it.
-- **Search** — pick a country by name (`⌘K` / `/` on desktop).
+- **Interactive globe** — a full-bleed 3D world-band receiver globe: engraved hatched cartography with subtle ocean specular reflections, real-time day/night terminator with a warm twilight sunset ribbon, a living broadcast constellation plotting every broadcasting country (glowing brighter on the night hemisphere), a 3D signal spire on the selected country, a 72-tick orbital astrolabe ring, ionospheric signal arcs when switching destinations, and concentric ripples pulsing from the active station.
+- **Observatory & floating console** — full-bleed canvas stage on desktop with a floating frosted station console (toggleable into full-screen Observatory Mode via `F`), live coordinates & solar time telemetry, instant auto-extracted genre filter chips, and on-stage zoom/recenter controls. On phones, a sculpted frosted bottom sheet (peek / half / full), 44px+ touch targets, and thumb-zone Scan FAB.
+- **Player** — floating broadcast dock on desktop (with animated live carrier strip, signal spectrum, sleep timer, and custom volume slider), plus floating mini player and atmospheric full-screen receiver on phones; previous/next, lock-screen controls, auto-reconnect, HLS support.
+- **Scan** — plays a random station (`S` on desktop) and arcs the signal across the globe to it.
+- **Search** — Raycast-style destination picker (`⌘K` / `/` on desktop) with a 2-column popular destinations grid showing live solar phase and station counts.
 - **Favorites & playlists** — optional account (email + password), stored in Cloudflare D1. Browsing and listening need no account.
 - **Picks up where you left off** — reopens on your last country and station, ready to resume.
-- **Themes** — **Night** (midnight indigo + acid lime `#d4ff3a`) and **Paper** (warm paper + ultramarine `#2445ff`): one accent per theme, huge serif country masthead, quiet text catalogue, plain stage and a minimal player; self-hosted Fraunces + IBM Plex Sans Thai + IBM Plex Mono, faint grain, and a hairline longitude tick that tracks the selected country.
+- **Themes** — **Nocturne** (deep volcanic obsidian `#07080c` + radiant signal vermilion `#ff7a33`) and **Daylight** (warm limestone `#f3efe6` + lacquer cinnabar `#c4360a`): one unmistakable iconic accent lineage across both themes, WCAG AA+ verified, self-hosted Fraunces + IBM Plex Sans Thai + IBM Plex Mono, and a one-click desktop theme switcher.
 - **Installable** — works as a PWA (add to home screen); the app shell loads offline.
 
 ## Getting started

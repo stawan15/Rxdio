@@ -1,18 +1,18 @@
 import { cn } from '../lib/cn'
 
-const BARS = [0, 1, 2, 3, 4]
+const BARS = [0, 1, 2, 3]
 
 export function EqBars({ playing = true, className }: { playing?: boolean; className?: string }) {
   return (
-    <span className={cn('inline-flex h-3 shrink-0 items-end gap-[2px]', className)} aria-hidden="true">
+    <span className={cn('inline-flex h-3.5 shrink-0 items-end gap-[2px]', className)} aria-hidden="true">
       {BARS.map(i => (
         <span
           key={i}
-          className="w-[2px] rounded-t-[1px] bg-accent"
+          className="h-full w-[2.5px] origin-bottom rounded-full bg-accent"
           style={{
-            height: playing ? undefined : 3,
-            animation: playing ? `eq ${0.42 + i * 0.11}s ease-in-out infinite alternate` : undefined,
-            animationDelay: playing ? `${-i * 0.09}s` : undefined,
+            transform: playing ? undefined : 'scaleY(0.24)',
+            animation: playing ? `eq ${0.46 + i * 0.12}s ease-in-out infinite alternate` : undefined,
+            animationDelay: playing ? `${-i * 0.11}s` : undefined,
           }}
         />
       ))}

@@ -24,20 +24,38 @@ describe('theme palette', () => {
       expect(contrast(accent, surface)).toBeGreaterThanOrEqual(4.5)
       expect(contrast(accentFg, accent)).toBeGreaterThanOrEqual(4.5)
     }
-    expect(accentHex('dark')).toBe('#d4ff3a')
-    expect(accentHex('light')).toBe('#2445ff')
+    expect(accentHex('dark')).toBe('#ff7a33')
+    expect(accentHex('light')).toBe('#c4360a')
   })
 
   it('keeps chrome colours and globe looks in sync with each theme', () => {
-    expect(THEME_COLOR).toEqual({ dark: '#080a15', light: '#f5f1e8' })
+    expect(THEME_COLOR).toEqual({ dark: '#07080c', light: '#f3efe6' })
     expect(THEMES.map(t => t.mode)).toEqual(['dark', 'light'])
-    expect(THEME_SWATCH.dark).toEqual(['#080a15', '#d4ff3a'])
-    expect(THEME_SWATCH.light).toEqual(['#f5f1e8', '#2445ff'])
+    expect(THEME_SWATCH.dark).toEqual(['#07080c', '#ff7a33'])
+    expect(THEME_SWATCH.light).toEqual(['#f3efe6', '#c4360a'])
     for (const mode of ['dark', 'light'] as const) {
       const look = GLOBE_LOOK[mode]
       expect(look.selected).toBe(THEME_PALETTE[mode].accent)
       expect(look.tones).toHaveLength(4)
-      for (const ink of [look.ocean, look.hatch, look.selected, look.outline, look.beacon, look.beaconSelected, look.pin, look.atmosphere, look.dust]) {
+      for (const ink of [
+        look.ocean,
+        look.oceanDeep,
+        look.hatch,
+        look.coastGlow,
+        look.selected,
+        look.outline,
+        look.beacon,
+        look.beaconSelected,
+        look.pin,
+        look.nodeDay,
+        look.nodeNight,
+        look.twilight,
+        look.oceanSpec,
+        look.atmosphere,
+        look.halo,
+        look.dust,
+        look.dustWarm,
+      ]) {
         expect(ink).toMatch(/^#[0-9a-f]{6}$/i)
       }
     }
