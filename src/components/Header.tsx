@@ -1,11 +1,15 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { BrandMark } from './BrandMark'
 import { CountryTag } from './CountryTag'
 import { centroidOf } from '../lib/centroids'
+import { formatCoord } from '../lib/coord'
+import type { ThemeMode } from '../theme'
 import { Icon } from './icons'
 
 type Props = {
   country: { code: string; name: string }
+  stationCount?: number
+  theme: ThemeMode
   onOpenPicker: () => void
   onShuffle: () => void
   shuffling: boolean
@@ -18,7 +22,7 @@ type Props = {
 function DialRule({ code }: { code: string }) {
   const lon = centroidOf(code)?.[1]
   return (
-    <div aria-hidden="true" className="dial-rule pointer-events-none absolute inset-x-0 bottom-0 h-3 opacity-75">
+    <div aria-hidden="true" className="dial-rule pointer-events-none absolute inset-x-0 bottom-0 h-3">
       {lon !== undefined && (
         <span
           className="absolute bottom-0 top-0 w-[2px] -translate-x-1/2 bg-accent"
@@ -31,49 +35,91 @@ function DialRule({ code }: { code: string }) {
   )
 }
 
-export function Header({ country, onOpenPicker, onShuffle, shuffling, onSignIn, menu }: Props) {
+function utcClock(date = new Date()) {
+  return date.toISOString().slice(11, 19)
+}
+
+export function Header({ country, stationCount, theme, onOpenPicker, onShuffle, shuffling, onSignIn, menu }: Props) {
+  const [clock, setClock] = useState(() => utcClock())
+  useEffect(() => {
+    const id = setInterval(() => setClock(utcClock()), 1000)
+    return () => clearInterval(id)
+  }, [])
+
   return (
-    <header className="relative z-30 flex h-[calc(60px+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-border bg-surface px-3 pt-[env(safe-area-inset-top)] md:h-[calc(64px+env(safe-area-inset-top))] md:gap-3 md:px-6">
-      <div className="flex shrink-0 items-center gap-2.5">
-        <BrandMark className="size-9" />
-        <span className="hidden font-serif text-[1.15rem] font-semibold tracking-tight md:inline">Rxdio</span>
+    <header className="relative z-30 shrink-0 bg-surface">
+      {/* live telemetry strip */}
+      <div className="flex h-6 items-center gap-3 overflow-hidden border-b border-border/70 px-3 font-mono text-[0.54rem] font-medium uppercase tracking-[0.18em] text-foreground-muted md:px-6">
+        <span className="flex shrink-0 items-center gap-1.5 text-foreground">
+          <span aria-hidden="true" className="size-1 animate-lamp rounded-full bg-accent" />
+          Live
+        </span>
+        <span className="hidden shrink-0 sm:inline">Rxdio / Shortwave Atlas</span>
+        <span className="truncate">{formatCoord(country.code)}</span>
+        <span className="ml-auto hidden shrink-0 items-center gap-1.5 tabular-nums md:flex">
+          <span aria-hidden="true" className="size-1.5 bg-accent-2" />
+          <span className="text-accent">{stationCount !== undefined ? String(stationCount).padStart(3, '0') : '···'} stations</span>
+        </span>
+        <span className="shrink-0 tabular-nums">UTC {clock}</span>
+        <span className="hidden shrink-0 items-center gap-1.5 text-accent lg:flex">
+          <span aria-hidden="true" className="size-1.5 bg-accent-3" />
+          {theme === 'dark' ? 'Night' : 'Paper'} edition
+        </span>
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenPicker}
-        aria-label="Choose a country"
-        className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface-raised px-3.5 text-left transition-colors hover:border-foreground-muted active:translate-y-px md:max-w-sm md:flex-none md:basis-80"
-      >
-        <Icon name="search" size={16} className="shrink-0 text-foreground-muted" />
-        <CountryTag code={country.code} className="text-foreground" />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{country.name}</span>
-        <kbd className="hidden rounded-[4px] border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[0.62rem] text-foreground-muted md:inline">⌘K</kbd>
-      </button>
+      <div className="relative">
+        <div className="flex h-[60px] items-center gap-2 px-3 md:h-[68px] md:gap-4 md:px-6">
+          <div className="flex shrink-0 items-center gap-2">
+            <BrandMark className="size-9 md:size-10" />
+            <span className="hidden font-serif text-[1.35rem] font-semibold tracking-tight lg:inline">
+              Rxdio<span className="text-accent-3">.</span>
+            </span>
+          </div>
 
-      <div className="hidden flex-1 md:block" />
+          {/* the country is the masthead headline and the country picker trigger */}
+          <button
+            type="button"
+            onClick={onOpenPicker}
+            aria-label="Choose a country"
+            className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left md:gap-3"
+          >
+            <CountryTag code={country.code} className="hidden text-foreground sm:inline-flex" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-serif text-[1.6rem] font-semibold leading-none tracking-tight transition-colors group-hover:text-accent md:text-[2.05rem]">
+                {country.name}
+              </span>
+              <span className="mt-1 hidden items-center gap-2 font-mono text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted md:flex">
+                <span>Select country</span>
+                <span aria-hidden="true">/</span>
+                <span>{formatCoord(country.code)}</span>
+                <kbd className="rounded-[3px] border border-border px-1.5 py-0.5 text-[0.52rem] font-medium">⌘K</kbd>
+              </span>
+            </span>
+          </button>
 
-      <button
-        type="button"
-        onClick={onShuffle}
-        disabled={shuffling}
-        aria-label="Play a random station"
-        className="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-black/20 bg-accent px-5 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-accent-fg shadow-[0_2px_0_rgba(0,0,0,0.35)] transition-[filter,transform,box-shadow] hover:brightness-110 active:translate-y-[1px] active:shadow-none disabled:opacity-60 max-md:hidden"
-      >
-        <Icon name="scan" size={17} className={shuffling ? 'animate-spin' : undefined} />
-        Scan
-      </button>
-      {onSignIn && (
-        <button
-          type="button"
-          onClick={onSignIn}
-          className="hidden h-11 shrink-0 cursor-pointer items-center rounded-lg border border-border bg-surface-raised px-5 text-sm font-medium transition-colors hover:border-foreground-muted active:translate-y-px md:flex"
-        >
-          Sign in
-        </button>
-      )}
-      {menu}
-      <DialRule code={country.code} />
+          <button
+            type="button"
+            onClick={onShuffle}
+            disabled={shuffling}
+            aria-label="Play a random station"
+            className="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-black/25 bg-accent px-4 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-accent-fg shadow-[0_3px_0_rgba(0,0,0,0.35)] transition-[filter,transform,box-shadow] hover:brightness-110 active:translate-y-[1px] active:shadow-none disabled:opacity-60 md:h-12 md:px-6 md:text-[0.7rem] max-md:hidden"
+          >
+            <Icon name="scan" size={18} className={shuffling ? 'animate-spin' : undefined} />
+            Scan
+          </button>
+          {onSignIn && (
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="hidden h-11 shrink-0 cursor-pointer items-center font-mono text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-foreground-muted underline decoration-border underline-offset-4 transition-colors hover:text-foreground md:flex"
+            >
+              Sign in
+            </button>
+          )}
+          {menu}
+        </div>
+        <DialRule code={country.code} />
+      </div>
     </header>
   )
 }

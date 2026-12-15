@@ -28,7 +28,7 @@ export function StationArt({ station, theme, className }: Props) {
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(src)}
-          className="size-full object-contain p-1.5 grayscale contrast-[1.05]"
+          className="size-full object-contain p-1.5"
         />
       ) : (
         <img src={avatarUrl(theme, station.name)} alt="" className="size-full object-cover" />

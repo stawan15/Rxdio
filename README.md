@@ -4,14 +4,14 @@ Live radio from around the world on an interactive 3D globe — built as a phone
 
 ## Features
 
-- **Interactive globe** — an engraved monochrome atlas with four hatch patterns so every country differs from its neighbours, a camera-facing astrolabe ring with degree ticks and a dark-green signal marker, a real-time night side, and a beacon whose rings ripple out from the playing station. Tap any country to fly there and see its stations; pinch/drag to explore.
+- **Interactive globe** — a chromatic riso-style engraved atlas: four coloured hatch patterns so every country differs from its neighbours, a camera-facing astrolabe ring with degree ticks, degree numerals and a longitude sweep arc, a real-time night side, and a beacon whose rings ripple out from the playing station. Tap any country to fly there and see its stations; pinch/drag to explore.
 - **Easy on a phone** — the station list is a draggable bottom sheet (peek / half / full), 44px touch targets, safe-area aware. On desktop it's a side panel.
 - **Player** — mini player + full-screen player, previous/next, sleep timer, lock-screen controls, auto-reconnect, HLS support.
 - **Scan** — plays a random station and flies the globe to it.
 - **Search** — pick a country by name (`⌘K` / `/` on desktop).
 - **Favorites & playlists** — optional account (email + password), stored in Cloudflare D1. Browsing and listening need no account.
 - **Picks up where you left off** — reopens on your last country and station, ready to resume.
-- **Themes** — Night and Paper: pure black and white surfaces with a single dark-green (`#1a8748`) signal accent; self-hosted Fraunces + IBM Plex Sans Thai + IBM Plex Mono, paper grain, and a tuning scale that tracks the selected country's longitude.
+- **Themes** — **Night / Midnight Spectrum** (indigo + acid lime, cyan, coral, amber, violet) and **Paper / Risograph Daylight** (warm paper + ultramarine, vermilion, riso pink, teal, lime); self-hosted Fraunces + IBM Plex Sans Thai + IBM Plex Mono, grain, blueprint stage grid, telemetry ticker, catalogue sidebar and a broadcast-console player with marquee.
 - **Installable** — works as a PWA (add to home screen); the app shell loads offline.
 
 ## Getting started

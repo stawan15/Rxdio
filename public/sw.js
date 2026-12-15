@@ -1,6 +1,6 @@
 // Rxdio service worker: makes the app shell load offline. Streams and API calls are never touched.
 // Build: __BUILD_ID__ (stamped at build time so every deploy installs a new worker)
-const CACHE = 'rxdio-v2'
+const CACHE = 'rxdio-v3'
 const STATIC = /^\/(assets|fonts|icons)\//
 const SHELL = [
   '/',

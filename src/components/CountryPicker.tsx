@@ -41,7 +41,7 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
           className={cn('flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 text-left transition-colors hover:bg-surface-muted', c.code === selectedCode && 'bg-selected')}
         >
           <CountryTag code={c.code} className="w-9" />
-          <span className="min-w-0 flex-1 truncate font-serif text-[0.98rem] font-semibold tracking-tight">
+          <span className="min-w-0 flex-1 truncate font-serif text-[1.05rem] font-semibold tracking-tight">
             {c.label}
             {local && local !== c.label && <span className="ml-2 font-sans text-xs font-normal text-foreground-muted">{local}</span>}
           </span>
@@ -61,18 +61,19 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
 
   return (
     <Dialog open={open} onClose={onClose} title="Tune a country">
-      <form onSubmit={e => { e.preventDefault(); const first = popular[0] ?? rest[0]; if (first) pick((q ? rest[0] : first).code) }} className="sticky top-0 z-10 -mx-5 bg-surface-raised px-5 pb-2">
-        <label className="flex h-12 items-center gap-2.5 rounded-lg border border-border bg-surface-muted px-3.5 transition-colors focus-within:border-accent">
-          <Icon name="search" size={17} className="shrink-0 text-foreground-muted" />
+      <form onSubmit={e => { e.preventDefault(); const first = popular[0] ?? rest[0]; if (first) pick((q ? rest[0] : first).code) }} className="sticky top-0 z-10 -mx-5 bg-surface-raised px-5 pb-2 md:-mx-6 md:px-6">
+        <label className="flex h-12 items-center gap-2.5 border-b border-border transition-colors focus-within:border-accent">
+          <span className="shrink-0 font-mono text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">Search</span>
           <input
             autoFocus
             type="search"
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Search countries"
+            placeholder="country, code or nickname"
             aria-label="Search countries"
-            className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-foreground-muted"
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-foreground-muted/60 md:text-lg"
           />
+          <Icon name="search" size={16} className="shrink-0 text-foreground-muted" />
         </label>
       </form>
 

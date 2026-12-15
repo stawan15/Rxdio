@@ -131,6 +131,10 @@
   --color-border: var(--c-border);
   --color-accent: var(--c-accent);
   --color-accent-fg: var(--c-accent-fg);
+  --color-accent-2: var(--c-accent-2);
+  --color-accent-3: var(--c-accent-3);
+  --color-accent-4: var(--c-accent-4);
+  --color-accent-5: var(--c-accent-5);
   --color-selected: var(--c-selected);
   --color-heart: var(--c-heart);
 
@@ -142,49 +146,60 @@
   --animate-fade-in: fade-in 0.18s ease-out;
   --animate-tune-in: tune-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-lamp: lamp 2.2s ease-in-out infinite;
+  --animate-marquee: marquee 32s linear infinite;
 }
 
-/* Themes: pure black & white with one dark-green signal accent. Keep `THEME_COLOR` and `GLOBE_LOOK` in theme.ts in sync. */
+/* Themes: chromatic riso-editorial. Night = midnight indigo + neon spectrum; Paper = warm riso paper + ultramarine/vermilion/teal/pink. Keep `theme.ts` in sync. */
 
-/* Night */
+/* Night — Midnight Spectrum */
 :root,
 [data-theme="dark"] {
-  --c-surface: #000000;
-  --c-surface-raised: #0a0a0a;
-  --c-surface-muted: #161616;
-  --c-surface-panel: rgb(0 0 0 / 0.96);
-  --c-foreground: #ffffff;
-  --c-foreground-muted: #9a9a9a;
-  --c-border: #2a2a2a;
-  --c-accent: #1a8748;
-  --c-accent-fg: #ffffff;
-  --c-selected: rgb(26 135 72 / 0.16);
-  --c-heart: #1a8748;
+  --c-surface: #070914;
+  --c-surface-raised: #0e1228;
+  --c-surface-muted: #171e3d;
+  --c-surface-panel: rgb(7 9 20 / 0.96);
+  --c-foreground: #f7f2e8;
+  --c-foreground-muted: #9aa3cf;
+  --c-border: #2b3463;
+  --c-accent: #c6ff32;
+  --c-accent-fg: #070914;
+  --c-accent-2: #39e6ff;
+  --c-accent-3: #ff5d8f;
+  --c-accent-4: #ffb52e;
+  --c-accent-5: #9d7bff;
+  --c-selected: rgb(198 255 50 / 0.14);
+  --c-heart: #ff5d8f;
   --c-shadow-dropdown: 0 12px 32px rgb(0 0 0 / 0.6);
   --c-shadow-panel: 0 18px 44px rgb(0 0 0 / 0.55);
   --c-shadow-player: 0 -10px 30px rgb(0 0 0 / 0.45);
+  --c-grid-line: rgb(110 140 255 / 0.10);
   --c-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-  --c-grain-opacity: 0.04;
+  --c-grain-opacity: 0.045;
 }
 
-/* Paper */
+/* Paper — Risograph Daylight */
 [data-theme="light"] {
-  --c-surface: #ffffff;
-  --c-surface-raised: #fafafa;
-  --c-surface-muted: #f0f0f0;
-  --c-surface-panel: rgb(255 255 255 / 0.97);
-  --c-foreground: #0a0a0a;
-  --c-foreground-muted: #5c5c5c;
-  --c-border: #e0e0e0;
-  --c-accent: #1a8748;
+  --c-surface: #f3eee1;
+  --c-surface-raised: #fbf7ec;
+  --c-surface-muted: #eae2cf;
+  --c-surface-panel: rgb(251 247 236 / 0.97);
+  --c-foreground: #151428;
+  --c-foreground-muted: #6b6781;
+  --c-border: #d7cdb6;
+  --c-accent: #2947ff;
   --c-accent-fg: #ffffff;
-  --c-selected: rgb(26 135 72 / 0.14);
-  --c-heart: #1a8748;
-  --c-shadow-dropdown: 0 12px 28px rgb(0 0 0 / 0.14);
-  --c-shadow-panel: 0 18px 40px rgb(0 0 0 / 0.14);
-  --c-shadow-player: 0 -8px 24px rgb(0 0 0 / 0.08);
+  --c-accent-2: #ff4d24;
+  --c-accent-3: #ff5c9a;
+  --c-accent-4: #0a9f9f;
+  --c-accent-5: #b7e82e;
+  --c-selected: rgb(41 71 255 / 0.10);
+  --c-heart: #e83a6d;
+  --c-shadow-dropdown: 0 12px 28px rgb(21 20 40 / 0.16);
+  --c-shadow-panel: 0 18px 40px rgb(21 20 40 / 0.16);
+  --c-shadow-player: 0 -8px 24px rgb(21 20 40 / 0.10);
+  --c-grid-line: rgb(41 71 255 / 0.09);
   --c-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-  --c-grain-opacity: 0.035;
+  --c-grain-opacity: 0.04;
 }
 
 :root {
@@ -193,7 +208,7 @@
 
 @media (min-width: 768px) {
   :root {
-    --player-bar: 72px;
+    --player-bar: 88px;
   }
 }
 
@@ -276,6 +291,11 @@
   50% { opacity: 0.35; }
 }
 
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
 @layer utilities {
   /* the tuning scale along the header: fine, medium and major engraved ticks */
   .dial-rule {
@@ -283,9 +303,17 @@
       linear-gradient(90deg, var(--c-foreground-muted) 1px, transparent 1px),
       linear-gradient(90deg, var(--c-foreground-muted) 1px, transparent 1px),
       linear-gradient(90deg, var(--c-foreground-muted) 1px, transparent 1px);
-    background-size: 6px 3px, 24px 5px, 72px 9px;
+    background-size: 6px 4px, 24px 7px, 72px 12px;
     background-position: 0 100%, 0 100%, 0 100%;
     background-repeat: repeat-x;
+  }
+  /* blueprint grid behind the globe stage */
+  .stage-grid {
+    background-image:
+      linear-gradient(to right, var(--c-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--c-grid-line) 1px, transparent 1px);
+    background-size: 88px 88px;
+    background-position: center center;
   }
   /* speaker-grille dots for receiver surfaces */
   .grille {
@@ -313,5 +341,9 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .animate-marquee {
+    animation: none !important;
+    transform: none !important;
   }
 }

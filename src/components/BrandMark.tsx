@@ -13,6 +13,7 @@ export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={cn('shrink-0 text-foreground', className)} aria-hidden="true">
       <circle cx="20" cy="20" r="17.4" fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.2" />
+      <path d="M27.4 4.2 A17.4 17.4 0 0 1 35.8 12.7" fill="none" stroke="var(--c-accent-3)" strokeWidth="2.2" strokeLinecap="round" />
       <circle cx="20" cy="20" r="12.4" fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="1" />
       {TICKS.map(t => (
         <line
@@ -29,7 +30,7 @@ export function BrandMark({ className }: { className?: string }) {
       ))}
       <line x1="20" y1="20" x2="28.2" y2="9.6" stroke="var(--c-accent)" strokeWidth="2.2" strokeLinecap="round" />
       <circle cx="28.2" cy="9.6" r="2" fill="var(--c-accent)" />
-      <circle cx="20" cy="20" r="1.4" fill="currentColor" />
+      <circle cx="20" cy="20" r="1.5" fill="var(--c-accent-2)" />
       <text x="20" y="27.2" textAnchor="middle" fontSize="11.5" fontWeight="700" fontFamily="Fraunces, Georgia, serif" letterSpacing="-0.4" fill="currentColor">
         Rx
       </text>

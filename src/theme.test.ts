@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACCENT, GLOBE_LOOK, THEME_COLOR, THEME_SWATCH, THEMES, accentHex } from './theme'
+import { GLOBE_LOOK, THEME_COLOR, THEME_PALETTE, THEME_SWATCH, THEMES, accentHex } from './theme'
 
 const channel = (v: number) => {
   const c = v / 255
@@ -17,23 +17,30 @@ const contrast = (a: string, b: string) => {
 }
 
 describe('theme palette', () => {
-  it('uses one dark-green accent that passes AA on black, white and as a button fill', () => {
-    expect(contrast(ACCENT, '#000000')).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(ACCENT, '#ffffff')).toBeGreaterThanOrEqual(4.5)
-    expect(contrast('#ffffff', ACCENT)).toBeGreaterThanOrEqual(4.5)
-    expect(accentHex('dark')).toBe(ACCENT)
-    expect(accentHex('light')).toBe(ACCENT)
+  it('keeps both themes readable: foreground, accent text and accent buttons pass AA', () => {
+    for (const mode of ['dark', 'light'] as const) {
+      const { surface, accent, accentFg, foreground } = THEME_PALETTE[mode]
+      expect(contrast(foreground, surface)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(accent, surface)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(accentFg, accent)).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(accentHex('dark')).toBe('#c6ff32')
+    expect(accentHex('light')).toBe('#2947ff')
   })
 
-  it('keeps the chrome colours monochrome and in sync with the globe looks', () => {
-    expect(THEME_COLOR).toEqual({ dark: '#000000', light: '#ffffff' })
+  it('keeps chrome colours and globe looks in sync with each theme', () => {
+    expect(THEME_COLOR).toEqual({ dark: '#070914', light: '#f3eee1' })
     expect(THEMES.map(t => t.mode)).toEqual(['dark', 'light'])
-    expect(THEME_SWATCH.dark).toEqual(['#000000', ACCENT])
-    expect(THEME_SWATCH.light).toEqual(['#ffffff', ACCENT])
-    for (const look of Object.values(GLOBE_LOOK)) {
-      expect(look.selected).toBe(ACCENT)
-      expect(look.pin).toBe(ACCENT)
+    expect(THEME_SWATCH.dark).toEqual(['#070914', '#c6ff32'])
+    expect(THEME_SWATCH.light).toEqual(['#f3eee1', '#2947ff'])
+    for (const mode of ['dark', 'light'] as const) {
+      const look = GLOBE_LOOK[mode]
+      expect(look.selected).toBe(THEME_PALETTE[mode].accent)
       expect(look.tones).toHaveLength(4)
+      expect(look.hatches).toHaveLength(4)
+      for (const ink of [look.ocean, look.selected, look.outline, look.beacon, look.beaconSelected, look.pin]) {
+        expect(ink).toMatch(/^#[0-9a-f]{6}$/i)
+      }
     }
   })
 })

@@ -44,6 +44,23 @@ function OnAirLamp() {
   )
 }
 
+function Marquee({ text }: { text: string }) {
+  return (
+    <div className="flex w-full overflow-hidden">
+      <div className="animate-marquee flex w-max shrink-0 items-center whitespace-nowrap font-mono text-[0.55rem] font-medium uppercase tracking-[0.24em] text-foreground-muted">
+        <span className="flex items-center gap-3 pr-16">
+          <span aria-hidden="true" className="size-1.5 shrink-0 bg-accent-3" />
+          {text}
+        </span>
+        <span className="flex items-center gap-3 pr-16" aria-hidden="true">
+          <span className="size-1.5 shrink-0 bg-accent-3" />
+          {text}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAddToPlaylist, onPrev, onNext, onStateChange, autoplay, playRequest, onTimerEnd }: Props) {
   const isDesktop = useIsDesktop()
   const audioRef = useRef<HTMLAudioElement>(null)
@@ -213,13 +230,13 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
     </label>
   )
 
-  const playButton = (size: 'md' | 'lg') => (
+  const playButton = (size: 'md' | 'xl' | 'lg') => (
     <IconButton
       icon={playing && !failed ? 'pause' : 'play'}
       label={playing && !failed ? 'Pause' : 'Play'}
       size="lg"
       onClick={togglePlay}
-      className={size === 'md' ? 'size-12 [&_svg]:size-6' : undefined}
+      className={cn(size === 'md' && 'size-12 [&_svg]:size-6', size === 'xl' && 'size-14 [&_svg]:size-7')}
     />
   )
 
@@ -273,34 +290,42 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
     </>
   )
 
+  const stationCountry = station.countrycode ? countryName(station.countrycode, station.country) : station.country || 'Live radio'
+  const ticker = `On air — ${station.name} — ${stationCountry} — ${station.codec || 'Live'}${station.bitrate ? ` ${station.bitrate}k` : ''} — Rxdio Shortwave Atlas —`
+
   const bar = 'fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface-raised pb-[env(safe-area-inset-bottom)]'
 
   if (isDesktop) {
     return (
       <>
         {audio}
-        <div className={cn(bar, 'grid h-[calc(72px+env(safe-area-inset-bottom))] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6')}>
-          <div className="flex min-w-0 items-center gap-3">
-            <StationArt station={station} theme={theme} className="size-12" />
-            <div className="min-w-0">
-              <p key={station.stationuuid} className="animate-tune-in truncate font-sans text-[0.98rem] font-semibold leading-tight">{station.name}</p>
-              <p className="mt-0.5 flex items-center gap-2 truncate font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">
-                <span className="truncate">{meta}</span>
-                {playing && !failed && <OnAirLamp />}
-              </p>
-              {status && <p className="text-[0.68rem] font-semibold text-foreground-muted">{status}</p>}
+        <div className={cn(bar, 'h-[calc(88px+env(safe-area-inset-bottom))]')}>
+          <div className="flex h-6 items-center overflow-hidden border-b border-border/60 px-6">
+            <Marquee text={ticker} />
+          </div>
+          <div className="grid h-16 grid-cols-[minmax(0,1.15fr)_auto_minmax(0,1fr)] items-center gap-4 px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <StationArt station={station} theme={theme} className="size-12" />
+              <div className="min-w-0">
+                <p key={station.stationuuid} className="animate-tune-in truncate font-sans text-[0.98rem] font-semibold leading-tight">{station.name}</p>
+                <p className="mt-0.5 flex items-center gap-2 truncate font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">
+                  <span className="truncate">{meta}</span>
+                  {playing && !failed && <OnAirLamp />}
+                </p>
+                {status && <p className="text-[0.68rem] font-semibold text-foreground-muted">{status}</p>}
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <IconButton icon="prev" label="Previous station" onClick={onPrev} disabled={!onPrev} />
-            {playButton('md')}
-            <IconButton icon="next" label="Next station" onClick={onNext} disabled={!onNext} />
-          </div>
-          <div className="flex items-center justify-end gap-1">
-            <IconButton icon="heart" label={isFavorite ? 'Remove from saved' : 'Save station'} active={isFavorite} filled={isFavorite} onClick={() => onToggleFavorite(station)} />
-            <IconButton icon="plus" label="Add to playlist" onClick={() => onAddToPlaylist(station)} />
-            {timerButton}
-            {volumeSlider}
+            <div className="flex items-center gap-1">
+              <IconButton icon="prev" label="Previous station" onClick={onPrev} disabled={!onPrev} />
+              {playButton('xl')}
+              <IconButton icon="next" label="Next station" onClick={onNext} disabled={!onNext} />
+            </div>
+            <div className="flex items-center justify-end gap-1">
+              <IconButton icon="heart" label={isFavorite ? 'Remove from saved' : 'Save station'} active={isFavorite} filled={isFavorite} onClick={() => onToggleFavorite(station)} />
+              <IconButton icon="plus" label="Add to playlist" onClick={() => onAddToPlaylist(station)} />
+              {timerButton}
+              {volumeSlider}
+            </div>
           </div>
         </div>
         {timerDialog}
@@ -339,6 +364,12 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
         style={{ transform: drag ? `translateY(${drag.dy}px)` : undefined, transition: drag ? 'none' : 'transform 0.25s ease-out' }}
       >
         <span aria-hidden="true" className="grille pointer-events-none absolute right-0 top-24 h-40 w-24 opacity-40 [mask-image:linear-gradient(to_left,black,transparent)]" />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 rotate-180 select-none font-mono text-[0.48rem] font-medium uppercase tracking-[0.28em] text-foreground-muted/70 [writing-mode:vertical-rl]"
+        >
+          Shortwave Atlas / Live Receiver / Side A
+        </span>
         {/* Swipe down to dismiss like every other music player; tap or keyboard also close it */}
         <button
           type="button"
@@ -357,13 +388,16 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
           {playing && !failed ? <OnAirLamp /> : <span>{status ?? 'Standby'}</span>}
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center py-4">
-          <StationArt key={station.stationuuid} station={station} theme={theme} className="aspect-square h-full max-h-[320px] w-auto max-w-full animate-tune-in rounded-2xl shadow-panel" />
+          <div className="relative aspect-square h-full max-h-[320px] max-w-full">
+            <span aria-hidden="true" className="absolute -bottom-2 -right-2 h-full w-full border border-accent" />
+            <StationArt key={station.stationuuid} station={station} theme={theme} className="size-full animate-tune-in rounded-none shadow-panel" />
+          </div>
         </div>
         <div className="mb-6 text-center">
           <h2 key={station.stationuuid} className="animate-tune-in truncate font-sans text-2xl font-semibold tracking-tight">{station.name}</h2>
           <p className="mt-1.5 truncate font-mono text-[0.64rem] uppercase tracking-[0.12em] text-foreground-muted">{meta}</p>
           <p className="mt-2 flex h-5 items-center justify-center gap-2 text-xs font-semibold text-foreground-muted">
-            {status ?? (playing ? <EqBars /> : null)}
+            {status ?? (playing ? <EqBars className="origin-bottom scale-y-150" /> : null)}
           </p>
         </div>
         <div className="mb-4 flex items-center justify-between">
