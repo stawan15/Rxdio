@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Rxdio",
   "short_name": "Rxdio",
-  "description": "Live radio from around the world on an interactive 3D globe.",
+  "description": "Live radio from around the world on an interactive shortwave world map.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GLOBE_LOOK, THEME_COLOR, THEME_PALETTE, THEME_SWATCH, THEMES, accentHex } from './theme'
+import { MAP_LOOK, THEME_COLOR, THEME_PALETTE, THEME_SWATCH, THEMES, accentHex } from './theme'
 
 const channel = (v: number) => {
   const c = v / 255
@@ -28,44 +28,33 @@ describe('theme palette', () => {
     expect(accentHex('light')).toBe('#c4360a')
   })
 
-  it('keeps chrome colours and globe looks in sync with each theme', () => {
+  it('keeps chrome colours and map looks in sync with each theme', () => {
     expect(THEME_COLOR).toEqual({ dark: '#07080c', light: '#f3efe6' })
     expect(THEMES.map(t => t.mode)).toEqual(['dark', 'light'])
     expect(THEME_SWATCH.dark).toEqual(['#07080c', '#ff7a33'])
     expect(THEME_SWATCH.light).toEqual(['#f3efe6', '#c4360a'])
     for (const mode of ['dark', 'light'] as const) {
-      const look = GLOBE_LOOK[mode]
+      const look = MAP_LOOK[mode]
       expect(look.selected).toBe(THEME_PALETTE[mode].accent)
+      expect(look.tones).toHaveLength(4)
       for (const ink of [
-        look.oceanDeep,
+        look.oceanTop,
         look.oceanMid,
-        look.oceanShallow,
-        look.landLow,
-        look.landHigh,
-        look.landDesert,
-        look.landSnow,
+        look.oceanBottom,
+        ...look.tones,
+        look.coast,
         look.border,
-        look.coastGlow,
-        look.cityCore,
-        look.cityGlow,
-        look.selected,
-        look.outline,
-        look.hover,
         look.twilight,
-        look.oceanSpec,
-        look.cloudColor,
-        look.cloudTwilight,
-        look.atmoDay,
-        look.atmoNight,
-        look.haloDay,
-        look.haloNight,
-        look.pin,
-        look.pillarColor,
+        look.sunColor,
+        look.selected,
+        look.selectedOutline,
+        look.hover,
+        look.hoverOutline,
+        look.nodeDay,
+        look.nodeNight,
         look.ambientArc,
+        look.signalArc,
         look.beacon,
-        look.beaconSelected,
-        look.dust,
-        look.dustWarm,
       ]) {
         expect(ink).toMatch(/^#[0-9a-f]{6}$/i)
       }

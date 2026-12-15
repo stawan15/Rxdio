@@ -1,10 +1,10 @@
 # Rxdio 📻
 
-Live radio from around the world on an interactive 3D globe — built as a phone-first PWA with **React 19**, **TypeScript**, **Three.js** and **Tailwind v4**.
+Live radio from around the world on an interactive shortwave world map — built as a phone-first PWA with **React 19**, **TypeScript**, **HTML5 Canvas2D** and **Tailwind v4**.
 
 ## Features
 
-- **Living 3D World Globe** — a full-bleed orbital 3D Earth: real Natural Earth coastlines with turquoise shallow-water shelves, procedural 3D bump-shaded mountain topography & natural biomes, NASA Black Marble golden city lights glowing across the real-time night hemisphere, a drifting 3D volumetric cloud sphere catching warm sunset light along the terminator, Rayleigh atmospheric limb scattering, 3D glowing broadcast light pillars rising from radio nations, live intercontinental shortwave arcs gliding across the ionosphere, and holographic signal ripples from the active station.
+- **Interactive 2D World Map** — full-bleed, razor-sharp Retina vector cartography (Miller Cylindrical projection with infinite horizontal wrap-around across the Pacific and Atlantic): pre-compiled Natural Earth `Path2D` vectors, four neighbour-safe landmass shades with crisp coastlines & country borders, a real-time astronomical Day/Night Greyline sunset curve & subsolar marker, live broadcast constellation dots (glowing warmer in night regions), ambient intercontinental shortwave geodesic arcs, and pulsing station ripples. Drag to pan with inertia, scroll/pinch to zoom up to 8.5×, tap any country to glide smoothly there.
 - **Observatory & floating console** — full-bleed canvas stage on desktop with a floating frosted station console (toggleable into full-screen Observatory Mode via `F`), live coordinates & solar time telemetry, instant auto-extracted genre filter chips, and on-stage zoom/recenter controls. On phones, a sculpted frosted bottom sheet (peek / half / full), 44px+ touch targets, and thumb-zone Scan FAB.
 - **Player** — floating broadcast dock on desktop (with animated live carrier strip, signal spectrum, sleep timer, and custom volume slider), plus floating mini player and atmospheric full-screen receiver on phones; previous/next, lock-screen controls, auto-reconnect, HLS support.
 - **Scan** — plays a random station (`S` on desktop) and arcs the signal across the globe to it.

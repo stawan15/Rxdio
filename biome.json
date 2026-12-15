@@ -28,7 +28,7 @@
   "overrides": [
     {
       "includes": [
-        "src/components/globe/**"
+        "src/components/map/**"
       ],
       "linter": {
         "rules": {

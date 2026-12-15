@@ -1,4 +1,4 @@
-import { type CSSProperties, lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useState } from 'react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AppMenu } from './components/AppMenu'
 import { AudioPlayer, type PlayerState } from './components/AudioPlayer'
@@ -7,6 +7,7 @@ import { BottomSheet, type Snap } from './components/BottomSheet'
 import { CountryPicker } from './components/CountryPicker'
 import { Header } from './components/Header'
 import { Icon } from './components/icons'
+import WorldMap from './components/map/WorldMap'
 import { PlaylistManager, PlaylistPicker } from './components/Playlists'
 import { StationList } from './components/StationList'
 import { Toast } from './components/Toast'
@@ -24,8 +25,6 @@ import { approxLocalTime, formatCoords, solarPhaseAt } from './lib/sun'
 import { radioApi, type RadioStation } from './services/radioApi'
 import { signOut, useSession } from './services/auth'
 
-const GlobeView = lazy(() => import('./components/globe/GlobeView'))
-
 const TOAST_MS = 3500
 const HINT_MS = 15_000
 const LAST_KEY = 'rxdio_last'
@@ -35,17 +34,6 @@ type Last = { countryCode?: string; station?: RadioStation | null }
 
 const isStation = (value: unknown): value is RadioStation =>
   typeof value === 'object' && value !== null && typeof (value as RadioStation).stationuuid === 'string' && typeof (value as RadioStation).url_resolved === 'string'
-
-function GlobePlaceholder() {
-  return (
-    <div className="stage-atmosphere absolute inset-0 flex items-center justify-center">
-      <div className="relative size-60 rounded-full border border-border/80">
-        <div className="absolute inset-5 animate-pulse rounded-full border border-dashed border-border" />
-        <div className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 animate-lamp rounded-full bg-accent" />
-      </div>
-    </div>
-  )
-}
 
 export default function App() {
   const [theme, setTheme] = useTheme()
@@ -202,7 +190,7 @@ export default function App() {
   )
 
   const desktopRightInset = isDesktop && !zenMode ? 430 : 0
-  const globeBottomInset = isDesktop ? (station ? 30 : -14) : Math.max(0, sheetHeight - 44)
+  const mapBottomInset = isDesktop ? (station ? 60 : 0) : Math.max(0, sheetHeight - 36)
 
   return (
     <div
@@ -238,25 +226,23 @@ export default function App() {
         }
       />
 
-      {/* Full-bleed 3D Planet Stage */}
+      {/* Full-bleed Interactive 2D World Map Stage */}
       <main className="relative flex min-h-0 flex-1" style={{ marginBottom: isDesktop ? 0 : 'var(--player-h)' }}>
         <div className="relative min-w-0 flex-1">
-          <Suspense fallback={<GlobePlaceholder />}>
-            <GlobeView
-              theme={theme}
-              countries={countries}
-              selectedCode={countryCode}
-              focusKey={focusKey}
-              playing={station?.countrycode ? { code: station.countrycode, name: station.name, isPlaying: playerState === 'playing' } : null}
-              bottomInset={globeBottomInset}
-              rightInset={desktopRightInset}
-              reduceMotion={reduceMotion}
-              compact={!isDesktop}
-              spin={shuffling}
-              zoomCommand={zoomCommand}
-              onSelectCountry={selectCountry}
-            />
-          </Suspense>
+          <WorldMap
+            theme={theme}
+            countries={countries}
+            selectedCode={countryCode}
+            focusKey={focusKey}
+            playing={station?.countrycode ? { code: station.countrycode, name: station.name, isPlaying: playerState === 'playing' } : null}
+            bottomInset={mapBottomInset}
+            rightInset={desktopRightInset}
+            reduceMotion={reduceMotion}
+            compact={!isDesktop}
+            spin={shuffling}
+            zoomCommand={zoomCommand}
+            onSelectCountry={selectCountry}
+          />
 
           {/* First-visit onboarding pill */}
           {hintOpen && (
@@ -266,7 +252,7 @@ export default function App() {
             >
               <p className="glass-dock pointer-events-auto flex animate-fade-in items-center gap-2 rounded-full py-1 pl-4 pr-1 text-[0.8rem] text-foreground-muted">
                 <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-                <span>Spin the globe & tap any country, or hit Scan</span>
+                <span>Drag the map & tap any country, or hit Scan</span>
                 <button
                   type="button"
                   onClick={dismissHint}
@@ -279,7 +265,7 @@ export default function App() {
             </div>
           )}
 
-          {/* Desktop On-Stage Planetary Telemetry & Quick Zoom Controls */}
+          {/* Desktop On-Stage Live Telemetry & Quick Zoom Controls */}
           {isDesktop && (
             <div
               className="pointer-events-none fixed left-5 z-20 flex items-end gap-2.5 transition-[bottom] duration-300"
@@ -313,7 +299,7 @@ export default function App() {
               <div className="glass-dock pointer-events-auto flex items-center gap-0.5 rounded-2xl p-1">
                 <button
                   type="button"
-                  onClick={() => setZoomCommand(z => ({ seq: z.seq + 1, delta: -0.9 }))}
+                  onClick={() => setZoomCommand(z => ({ seq: z.seq + 1, delta: -1 }))}
                   aria-label="Zoom in"
                   title="Zoom in"
                   className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
@@ -322,7 +308,7 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoomCommand(z => ({ seq: z.seq + 1, delta: 0.9 }))}
+                  onClick={() => setZoomCommand(z => ({ seq: z.seq + 1, delta: 1 }))}
                   aria-label="Zoom out"
                   title="Zoom out"
                   className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
@@ -333,7 +319,7 @@ export default function App() {
                   type="button"
                   onClick={() => setFocusKey(k => k + 1)}
                   aria-label="Center on selected country"
-                  title="Re-center globe"
+                  title="Re-center map"
                   className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
                 >
                   <Icon name="compass" size={16} />
