@@ -406,7 +406,6 @@ export default function App() {
         onClose={() => setAddToPlaylist(null)}
       />
       <Toast message={toast} />
-      <div aria-hidden="true" className="grain-layer pointer-events-none fixed inset-0 z-[100]" />
       <SpeedInsights />
     </div>
   )

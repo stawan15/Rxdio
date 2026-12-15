@@ -349,15 +349,15 @@ input[type="range"].rx-slider::-moz-range-thumb {
   }
   .glass-panel {
     background: var(--c-surface-panel);
-    backdrop-filter: blur(22px) saturate(145%);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--c-border-glass);
     box-shadow: var(--c-shadow-panel);
   }
   .glass-dock {
     background: var(--c-surface-panel-strong);
-    backdrop-filter: blur(24px) saturate(150%);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--c-border-glass);
     box-shadow: var(--c-shadow-player);
   }

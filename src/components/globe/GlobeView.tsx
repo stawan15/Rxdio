@@ -27,12 +27,16 @@ export default function GlobeView({ countries, compact, ...scene }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const tip = useRef<HTMLDivElement>(null)
   const beaconEl = useRef<HTMLDivElement>(null)
+  const lastHover = useRef<string | null>(null)
   const [hoverCode, setHoverCode] = useState<string | null>(null)
 
   const onHover = useCallback((code: string | null, x: number, y: number) => {
-    setHoverCode(code)
+    if (code !== lastHover.current) {
+      lastHover.current = code
+      setHoverCode(code)
+    }
     const box = root.current?.getBoundingClientRect()
-    if (tip.current && box) {
+    if (tip.current && box && code) {
       const clampedX = Math.min(x - box.left + 16, box.width - 240)
       const clampedY = Math.min(Math.max(y - box.top + 16, 76), box.height - 96)
       tip.current.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`
@@ -58,7 +62,7 @@ export default function GlobeView({ countries, compact, ...scene }: Props) {
       <ErrorBoundary fallback={<Fallback />}>
         <Canvas
           flat
-          dpr={[1, compact ? 1.5 : 2]}
+          dpr={[1, compact ? 1.25 : 1.5]}
           camera={{ position: [0, 0, 7], fov: 44, near: 0.1, far: 200 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
           onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
@@ -71,7 +75,7 @@ export default function GlobeView({ countries, compact, ...scene }: Props) {
         </Canvas>
       </ErrorBoundary>
 
-      {/* Native 3D-projected floating beacon pill pinned above the playing station's signal spire */}
+      {/* Native 3D-projected floating beacon pill (solid surface — avoids costly per-frame backdrop blur) */}
       {scene.playing && (
         <div
           ref={beaconEl}
@@ -80,7 +84,7 @@ export default function GlobeView({ countries, compact, ...scene }: Props) {
           style={{ opacity: 0 }}
         >
           <div className="flex flex-col items-center" style={{ transform: 'translate(-50%, calc(-100% - 6px))' }}>
-            <div className="glass-dock flex max-w-[230px] items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5">
+            <div className="flex max-w-[230px] items-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface-raised/95 px-3 py-1.5 shadow-dropdown">
               <EqBars playing={scene.playing.isPlaying} />
               <span className="truncate font-sans text-[0.78rem] font-semibold leading-tight text-foreground">{scene.playing.name}</span>
               <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[0.55rem] font-semibold uppercase tracking-[0.14em] text-accent">
@@ -92,10 +96,10 @@ export default function GlobeView({ countries, compact, ...scene }: Props) {
         </div>
       )}
 
-      {/* Hover telemetry callout */}
+      {/* Hover telemetry callout (solid surface — avoids costly per-frame backdrop blur) */}
       <div ref={tip} className="pointer-events-none absolute left-0 top-0 z-20" aria-hidden="true">
         {hoverCode && (
-          <div className="glass-dock flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 animate-fade-in">
+          <div className="flex items-center gap-3 whitespace-nowrap rounded-xl border border-border bg-surface-raised/95 px-3.5 py-2.5 shadow-dropdown animate-fade-in">
             <CountryTag code={hoverCode} />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
