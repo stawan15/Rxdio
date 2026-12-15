@@ -241,9 +241,6 @@ export const worldFragment = /* glsl */ `
     float grid = (1.0 - smoothstep(0.3, 1.1, min(gu, gv))) * (1.0 - land * 0.7);
     col = mix(col, uGraticuleColor, grid * uGraticuleAlpha);
 
-    // Subtle political borders inside continents
-    col = mix(col, uBorderColor, border * uBorderAlpha * land);
-
     // Real-time solar illumination + bump-mapped 3D mountain relief
     float sunDot = dot(n, sunDir);
     float bumpSun = dot(landNormal, sunDir);
@@ -251,9 +248,17 @@ export const worldFragment = /* glsl */ `
     float reliefShade = 0.84 + 0.34 * clamp(bumpSun, 0.0, 1.0);
     col *= mix(uNight, 1.0, dayLight) * mix(1.0, reliefShade, land * dayLight);
 
-    // Crisp luminous coastline rim
-    float coastEdge = smoothstep(0.06, 0.48, atlas.r) * (1.0 - smoothstep(0.52, 0.94, atlas.r));
-    col += uCoastGlow * coastEdge * uCoastGlowAlpha * (0.45 + 0.55 * (1.0 - dayLight * 0.35));
+    // Keep shallow coastal reefs subtly luminous even on the night side
+    col += uOceanShallow * shallow * 0.24 * (1.0 - dayLight * 0.5);
+
+    // Crisp country borders (applied after night shading so every nation stays sharp)
+    col = mix(col, uBorderColor, border * uBorderAlpha * (0.65 + 0.35 * dayLight));
+
+    // Razor-crisp luminous coastline rim using both border stroke along ocean edge & shoreline transition
+    float coastStroke = border * smoothstep(0.92, 0.25, atlas.r);
+    float coastEdge = smoothstep(0.04, 0.48, atlas.r) * (1.0 - smoothstep(0.52, 0.96, atlas.r));
+    float coastMask = clamp(max(coastStroke, coastEdge * 0.85), 0.0, 1.0);
+    col = mix(col, uCoastGlow, coastMask * uCoastGlowAlpha * (0.72 + 0.28 * (1.0 - dayLight)));
 
     // Sunlit ocean specular glint
     vec3 halfVec = normalize(sunDir + vDir);
@@ -264,10 +269,11 @@ export const worldFragment = /* glsl */ `
     float twilight = exp(-pow((sunDot + 0.015) / 0.085, 2.0));
     col += uTwilight * twilight * uTwilightStrength * (0.35 + 0.65 * (1.0 - land * 0.4));
 
-    // NASA Black Marble city lights on the night hemisphere (zero per-frame noise!)
+    // NASA Black Marble crisp golden city lights on the night hemisphere
     float nightMask = smoothstep(0.08, -0.22, sunDot);
     float habMask = (1.0 - smoothstep(0.68, 0.88, latAbs)) * (0.24 + 0.76 * coastProx) * (0.28 + 0.72 * metroDensity);
-    vec3 cityLight = (uCityGlow * haloLights * 0.55 + uCityCore * pinpoints * 1.45) * land * nightMask * habMask * uCityStrength;
+    float sharpPin = pow(pinpoints, 1.35);
+    vec3 cityLight = (uCityGlow * haloLights * 0.52 + uCityCore * sharpPin * 1.9) * land * nightMask * habMask * uCityStrength;
     col += cityLight;
 
     // Rayleigh atmospheric rim climbing the grazing edge of the sphere

@@ -72,7 +72,7 @@ function paintWorldAtlas(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.strokeStyle = 'rgb(0, 0, 255)'
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  ctx.lineWidth = Math.max(1.1, w / 2400)
+  ctx.lineWidth = Math.max(1.5, w / 2200)
   for (const { code } of BORDERS) ctx.stroke(pathsFor(code, w, h).stroke)
   ctx.globalCompositeOperation = 'source-over'
 }
@@ -171,7 +171,7 @@ function paintHighlight(ctx: CanvasRenderingContext2D, w: number, h: number, sel
     ctx.fillStyle = 'rgb(0, 145, 0)'
     ctx.fill(fill)
     ctx.strokeStyle = 'rgb(0, 255, 0)'
-    ctx.lineWidth = Math.max(1.8, w / 950)
+    ctx.lineWidth = Math.max(2.2, w / 1200)
     ctx.stroke(stroke)
   }
 
@@ -179,13 +179,14 @@ function paintHighlight(ctx: CanvasRenderingContext2D, w: number, h: number, sel
   ctx.fillStyle = 'rgb(255, 0, 0)'
   ctx.fill(fill)
   ctx.strokeStyle = 'rgb(0, 0, 255)'
-  ctx.lineWidth = Math.max(2.0, w / 800)
+  ctx.lineWidth = Math.max(2.6, w / 1100)
   ctx.stroke(stroke)
 }
 
-function useCanvasTexture(width: number) {
+function useCanvasTexture(width: number, mipmaps = true) {
   const gl = useThree(s => s.gl)
   const size = Math.min(width, gl.capabilities.maxTextureSize)
+  const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy())
   const layer = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = size
@@ -193,35 +194,39 @@ function useCanvasTexture(width: number) {
     const texture = new THREE.CanvasTexture(canvas)
     texture.colorSpace = THREE.NoColorSpace
     texture.wrapS = THREE.RepeatWrapping
-    texture.generateMipmaps = false
-    texture.minFilter = THREE.LinearFilter
+    texture.generateMipmaps = mipmaps
+    texture.minFilter = mipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter
     texture.magFilter = THREE.LinearFilter
+    texture.anisotropy = mipmaps ? maxAniso : 1
     return { canvas, texture, w: canvas.width, h: canvas.height }
-  }, [size])
+  }, [size, mipmaps, maxAniso])
   useEffect(() => () => layer.texture.dispose(), [layer])
   return layer
 }
 
-/** One-time GPU bake of seamless 3D terrain, bump slopes, city lights, and swirling clouds into 2 lightweight textures. */
+/** One-time GPU bake of crisp 2048x1024 seamless 3D terrain, bump slopes, city lights, and swirling clouds. */
 function useBakedWorldTextures(compact: boolean) {
   const gl = useThree(s => s.gl)
 
   const targets = useMemo(() => {
-    const w = compact ? 512 : 1024
+    const w = Math.min(compact ? 1024 : 2048, gl.capabilities.maxTextureSize)
     const h = w / 2
+    const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy())
     const opts: THREE.RenderTargetOptions = {
-      minFilter: THREE.LinearFilter,
+      minFilter: THREE.LinearMipmapLinearFilter,
       magFilter: THREE.LinearFilter,
       wrapS: THREE.RepeatWrapping,
       wrapT: THREE.ClampToEdgeWrapping,
       depthBuffer: false,
       stencilBuffer: false,
-      generateMipmaps: false,
+      generateMipmaps: true,
     }
     const terrainRT = new THREE.WebGLRenderTarget(w, h, opts)
     const detailRT = new THREE.WebGLRenderTarget(w, h, opts)
     terrainRT.texture.colorSpace = THREE.NoColorSpace
     detailRT.texture.colorSpace = THREE.NoColorSpace
+    terrainRT.texture.anisotropy = maxAniso
+    detailRT.texture.anisotropy = maxAniso
 
     const scene = new THREE.Scene()
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -286,9 +291,9 @@ type EarthProps = {
 
 function Earth({ theme, compact, countries, selected, hover, sun, terrainTex, detailTex, beaconOn, beaconPlaying, beaconDir, reduceMotion, onPick, onHover, earthRef }: EarthProps) {
   const look = GLOBE_LOOK[theme]
-  const atlas = useCanvasTexture(compact ? 1024 : 2048)
-  const field = useCanvasTexture(512)
-  const highlight = useCanvasTexture(compact ? 512 : 1024)
+  const atlas = useCanvasTexture(compact ? 2048 : 4096, true)
+  const field = useCanvasTexture(512, false)
+  const highlight = useCanvasTexture(compact ? 1024 : 2048, true)
 
   const material = useMemo(
     () =>

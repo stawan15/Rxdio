@@ -62,7 +62,7 @@ export default function GlobeView({ countries, compact, ...scene }: Props) {
       <ErrorBoundary fallback={<Fallback />}>
         <Canvas
           flat
-          dpr={[1, compact ? 1.25 : 1.5]}
+          dpr={[1, compact ? 1.5 : 2]}
           camera={{ position: [0, 0, 7], fov: 44, near: 0.1, far: 200 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
           onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
