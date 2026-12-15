@@ -47,7 +47,7 @@ export function PlaylistPicker({ station, playlists, onToggle, onCreate, onClose
     <Dialog open={station !== null} onClose={onClose} title="Add to playlist">
       {station && (
         <div className="flex flex-col gap-4">
-          <p className="-mt-1 truncate font-serif text-sm font-semibold text-foreground-muted">{station.name}</p>
+          <p className="-mt-1 truncate font-sans text-sm font-semibold text-foreground-muted">{station.name}</p>
           {playlists.length > 0 && (
             <ul className="flex flex-col gap-1">
               {playlists.map(p => {
@@ -115,7 +115,7 @@ export function PlaylistManager({ open, playlists, onCreate, onRename, onDelete,
                 />
               ) : (
                 <span className="min-w-0 flex-1 py-3">
-                  <span className="block truncate font-serif text-[0.98rem] font-semibold tracking-tight">{p.name}</span>
+                  <span className="block truncate font-sans text-[0.95rem] font-semibold">{p.name}</span>
                   <span className="block font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">{p.stations.length} stations</span>
                 </span>
               )}

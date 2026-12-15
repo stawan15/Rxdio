@@ -283,7 +283,7 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
           <div className="flex min-w-0 items-center gap-3">
             <StationArt station={station} theme={theme} className="size-12" />
             <div className="min-w-0">
-              <p key={station.stationuuid} className="animate-tune-in truncate font-serif text-[1.02rem] font-semibold leading-tight tracking-tight">{station.name}</p>
+              <p key={station.stationuuid} className="animate-tune-in truncate font-sans text-[0.98rem] font-semibold leading-tight">{station.name}</p>
               <p className="mt-0.5 flex items-center gap-2 truncate font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">
                 <span className="truncate">{meta}</span>
                 {playing && !failed && <OnAirLamp />}
@@ -316,7 +316,7 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
           <button type="button" onClick={() => setExpanded(true)} aria-label={`Now playing: ${station.name}. Open player`} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
             <StationArt station={station} theme={theme} className="size-11" />
             <span key={station.stationuuid} className="min-w-0 flex-1 animate-tune-in">
-              <span className="block truncate font-serif text-[0.98rem] font-semibold leading-tight tracking-tight">{station.name}</span>
+              <span className="block truncate font-sans text-[0.95rem] font-semibold leading-tight">{station.name}</span>
               <span className="mt-0.5 flex items-center gap-2 truncate font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">
                 <span className="truncate">{status ?? meta}</span>
                 {playing && !failed && <EqBars />}
@@ -360,7 +360,7 @@ export function AudioPlayer({ station, theme, isFavorite, onToggleFavorite, onAd
           <StationArt key={station.stationuuid} station={station} theme={theme} className="aspect-square h-full max-h-[320px] w-auto max-w-full animate-tune-in rounded-2xl shadow-panel" />
         </div>
         <div className="mb-6 text-center">
-          <h2 key={station.stationuuid} className="animate-tune-in truncate font-serif text-3xl font-semibold tracking-tight">{station.name}</h2>
+          <h2 key={station.stationuuid} className="animate-tune-in truncate font-sans text-2xl font-semibold tracking-tight">{station.name}</h2>
           <p className="mt-1.5 truncate font-mono text-[0.64rem] uppercase tracking-[0.12em] text-foreground-muted">{meta}</p>
           <p className="mt-2 flex h-5 items-center justify-center gap-2 text-xs font-semibold text-foreground-muted">
             {status ?? (playing ? <EqBars /> : null)}

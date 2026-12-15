@@ -163,7 +163,7 @@ export function StationList(props: Props) {
                 {current && <span aria-hidden="true" className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-accent" />}
                 <StationArt station={station} theme={theme} className="size-11" />
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block truncate font-serif text-[0.98rem] font-semibold leading-tight tracking-tight', station.lastcheckok === 0 && 'text-foreground-muted line-through')}>{station.name}</span>
+                  <span className={cn('block truncate font-sans text-[0.95rem] font-semibold leading-tight', station.lastcheckok === 0 && 'text-foreground-muted line-through')}>{station.name}</span>
                   <span className="mt-0.5 block truncate font-mono text-[0.62rem] uppercase tracking-[0.1em] text-foreground-muted">{meta}</span>
                 </span>
                 {current && (playerState === 'connecting'

@@ -99,6 +99,6 @@ const AVATAR_COLORS: Record<ThemeMode, [bg: string, fg: string]> = {
 export function avatarUrl(mode: ThemeMode, name: string) {
   const [bg, fg] = AVATAR_COLORS[mode]
   const letter = (name.trim().charAt(0) || '·').toUpperCase().replace(/[<>&]/g, '')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><rect x="1.5" y="1.5" width="61" height="61" fill="none" stroke="${fg}" stroke-opacity="0.18" stroke-width="3"/><text x="32" y="43" font-family="ui-serif,Georgia,serif" font-size="30" font-weight="600" text-anchor="middle" fill="${fg}">${letter}</text></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><rect x="1.5" y="1.5" width="61" height="61" fill="none" stroke="${fg}" stroke-opacity="0.18" stroke-width="3"/><text x="32" y="43" font-family="ui-sans-serif,system-ui,sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="${fg}">${letter}</text></svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

@@ -374,28 +374,22 @@ function BeaconLabel({ code, name, isPlaying, color, earthRef }: {
 }) {
   const position = useMemo(() => {
     const c = centroidOf(code)
-    return c ? toVector(c[0], c[1], EARTH_RADIUS) : null
+    return c ? toVector(c[0], c[1], EARTH_RADIUS + 0.01) : null
   }, [code])
-  const quaternion = useMemo(() => (position ? new THREE.Quaternion().setFromUnitVectors(Y_AXIS, position.clone().normalize()) : null), [position])
-  if (!position || !quaternion) return null
+  if (!position) return null
   return (
-    <group position={position} quaternion={quaternion}>
-      <mesh position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[0.006, 0.006, 0.4, 8]} />
-        <meshBasicMaterial color={color} toneMapped={false} />
-      </mesh>
-      <mesh position={[0, 0.41, 0]}>
-        <sphereGeometry args={[0.032, 16, 16]} />
-        <meshBasicMaterial color={color} toneMapped={false} />
-      </mesh>
-      <Html position={[0, 0.49, 0]} center occlude={[earthRef as React.RefObject<THREE.Object3D>]} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
-        <div className="flex max-w-[220px] items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface-raised px-2.5 py-1.5 shadow-panel">
+    <Html position={position} occlude={[earthRef as React.RefObject<THREE.Object3D>]} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+      {/* Screen-space stem: stays upright and readable even when the camera flies straight at the station. */}
+      <div className="flex flex-col items-center" style={{ transform: 'translate(-50%, calc(-100% - 8px))' }}>
+        <div className="flex max-w-[260px] items-center gap-2.5 whitespace-nowrap rounded-lg border border-border bg-surface-raised px-3 py-2 shadow-panel">
           <EqBars playing={isPlaying} />
-          <span className="truncate font-serif text-[0.8rem] font-semibold leading-none text-foreground">{name}</span>
-          <span className="font-mono text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-foreground-muted">{code}</span>
+          <span className="truncate font-sans text-[0.84rem] font-semibold leading-tight text-foreground">{name}</span>
+          <span className="font-mono text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-foreground-muted">{code}</span>
         </div>
-      </Html>
-    </group>
+        <span aria-hidden="true" className="h-4 w-px" style={{ background: color }} />
+        <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: color }} />
+      </div>
+    </Html>
   )
 }
 
@@ -608,6 +602,8 @@ export function GlobeScene({ theme, countries, selectedCode, focusKey, playing, 
   }, [selectedCode, reduceMotion])
 
   const pinLatLon = playingCode ? centroidOf(playingCode) : undefined
+  // the pin/leader uses the same contrast ink as the shader beacon (white on Night, black on Paper)
+  const pinColor = GLOBE_LOOK[theme].outline
 
   return (
     <>
@@ -626,7 +622,7 @@ export function GlobeScene({ theme, countries, selectedCode, focusKey, playing, 
       />
       <AstrolabeRing theme={theme} selectedCode={selectedCode} reduceMotion={reduceMotion} />
       {selectedLatLon && !hasBorder(selectedCode) && <CentroidMark latLon={selectedLatLon} color={pin} />}
-      {playing && pinLatLon && <BeaconLabel code={playing.code} name={playing.name} isPlaying={playing.isPlaying} color={pin} earthRef={earthRef} />}
+      {playing && pinLatLon && <BeaconLabel code={playing.code} name={playing.name} isPlaying={playing.isPlaying} color={pinColor} earthRef={earthRef} />}
       {arc && <SignalArc key={arc.id} from={arc.from} to={arc.to} color={pin} onDone={() => setArc(null)} />}
     </>
   )

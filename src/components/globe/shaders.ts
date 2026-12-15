@@ -133,9 +133,8 @@ export const mapFragment = /* glsl */ `
         ring = (1.0 - smoothstep(px * 1.05, px * 2.3, abs(cd - 0.145))) * 0.85;
       }
       float signal = clamp(core + coreRing + ring, 0.0, 1.0);
-      // over a selected (green) country the beacon switches to white for contrast
-      vec3 beaconColor = mix(uSelected, vec3(1.0), smoothstep(0.35, 0.75, hi.r));
-      col = mix(col, beaconColor, signal);
+      // contrast ink (white on Night, black on Paper) stays readable on ocean, land and the green selection
+      col = mix(col, uOutline, signal);
     }
 
     float edge = smoothstep(0.9, 1.0, 1.0 - max(dot(n, normalize(vViewDirW)), 0.0));
