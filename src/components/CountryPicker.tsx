@@ -99,7 +99,7 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
     <Dialog open={open} onClose={onClose} title="Tune a destination">
       <form
         onSubmit={e => { e.preventDefault(); const first = q ? rest[0] : (popular[0] ?? rest[0]); if (first) pick(first.code) }}
-        className="sticky top-0 z-10 -mx-5 bg-surface-raised/95 px-5 pb-3 pt-1 backdrop-blur-md md:-mx-6 md:px-6"
+        className="sticky top-0 z-10 -mx-5 bg-surface-raised px-5 pb-3 pt-1 md:-mx-6 md:px-6"
       >
         <label className="flex h-12 items-center gap-3 rounded-2xl border border-border bg-surface-muted/70 px-3.5 transition-colors focus-within:border-accent focus-within:bg-surface-raised">
           <Icon name="search" size={16} className="shrink-0 text-foreground-muted" />

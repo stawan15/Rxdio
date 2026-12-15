@@ -153,8 +153,8 @@
   --c-surface: #07080c;
   --c-surface-raised: #10121a;
   --c-surface-muted: #181c28;
-  --c-surface-panel: rgb(13 16 24 / 0.78);
-  --c-surface-panel-strong: rgb(11 13 20 / 0.9);
+  --c-surface-panel: rgb(13 16 24 / 0.94);
+  --c-surface-panel-strong: rgb(11 14 21 / 0.96);
   --c-foreground: #f5f2eb;
   --c-foreground-muted: #949bb2;
   --c-border: #252b3b;
@@ -179,8 +179,8 @@
   --c-surface: #f3efe6;
   --c-surface-raised: #fbf9f4;
   --c-surface-muted: #e8e2d5;
-  --c-surface-panel: rgb(251 249 244 / 0.8);
-  --c-surface-panel-strong: rgb(251 249 244 / 0.94);
+  --c-surface-panel: rgb(251 249 244 / 0.95);
+  --c-surface-panel-strong: rgb(251 249 244 / 0.97);
   --c-foreground: #121318;
   --c-foreground-muted: #63616e;
   --c-border: #d8d0c0;
@@ -349,15 +349,11 @@ input[type="range"].rx-slider::-moz-range-thumb {
   }
   .glass-panel {
     background: var(--c-surface-panel);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--c-border-glass);
     box-shadow: var(--c-shadow-panel);
   }
   .glass-dock {
     background: var(--c-surface-panel-strong);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--c-border-glass);
     box-shadow: var(--c-shadow-player);
   }
