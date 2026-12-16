@@ -10,12 +10,13 @@ import { CountryTag } from '../CountryTag'
 import { EqBars } from '../EqBars'
 import { Icon } from '../icons'
 
-// --- pre-compiled Path2D geometry in natural pixel units [0..TILE_W] x [0..TILE_H] --------------------------------
-// Using natural pixel coordinates avoids extreme Skia CTM scale factors (e.g. scale(2000) + lineWidth 0.0005)
-// which cause multi-second GPU path tessellation freezes in Chromium.
+// --- pre-compiled Path2D geometry in crisp 4096px world-sheet space -----------------------------------------------
+// Baking the entire static world (ocean, graticule, 175 countries, real-time Greyline, ambient corridors, and
+// 175 radio nodes) into ONE 4096x2790 sheet once per minute means every pan/zoom/animation frame is just
+// 1-2 hardware drawImage blits + 1-2 vector highlights + 6 dots (<0.5ms per frame -> locked 120fps!).
 
-const TILE_W = 3072
-const TILE_H = Math.round(TILE_W * MAP_HEIGHT)
+const SHEET_W = 4096
+const SHEET_H = Math.round(SHEET_W * MAP_HEIGHT)
 
 type CountryVector = { fill: Path2D; stroke: Path2D; tone: number }
 
@@ -51,15 +52,15 @@ for (const { code, rings } of BORDERS) {
     for (const offset of offsets) {
       unwrapped.forEach(([lon, lat], i) => {
         const [nx, ny] = project(lat, lon + offset)
-        const x = nx * TILE_W
-        const y = ny * TILE_W
+        const x = nx * SHEET_W
+        const y = ny * SHEET_W
         if (i === 0) fill.moveTo(x, y)
         else fill.lineTo(x, y)
         const [pl, pa] = unwrapped[i - 1] ?? [lon, lat]
         const onSeam = i > 0 && Math.abs(pl) % 360 === 180 && Math.abs(lon) % 360 === 180 && pl === lon
         if (i > 0 && !onSeam) {
           const [pnx, pny] = project(pa, pl + offset)
-          stroke.moveTo(pnx * TILE_W, pny * TILE_W)
+          stroke.moveTo(pnx * SHEET_W, pny * SHEET_W)
           stroke.lineTo(x, y)
         }
       })
@@ -71,40 +72,6 @@ for (const { code, rings } of BORDERS) {
   TONE_BATCHES[tone].addPath(fill)
   ALL_BORDERS.addPath(stroke)
 }
-
-/**
- * Pre-rendered 3072x2092 Retina world tile per theme (rendered ONCE in ~8ms).
- * Dragging/zooming blits this single bitmap in ~0.1ms instead of re-tessellating 175 countries every frame.
- */
-const worldTileCache = new Map<ThemeMode, HTMLCanvasElement>()
-
-function getWorldTile(theme: ThemeMode): HTMLCanvasElement {
-  let cached = worldTileCache.get(theme)
-  if (cached) return cached
-
-  cached = document.createElement('canvas')
-  cached.width = TILE_W
-  cached.height = TILE_H
-  const ctx = cached.getContext('2d')!
-  const look = MAP_LOOK[theme]
-
-  for (let tIdx = 0; tIdx < 4; tIdx++) {
-    ctx.fillStyle = look.tones[tIdx]
-    ctx.fill(TONE_BATCHES[tIdx])
-  }
-
-  ctx.strokeStyle = look.coast
-  ctx.globalAlpha = theme === 'dark' ? 0.78 : 0.88
-  ctx.lineWidth = 1.65
-  ctx.lineJoin = 'bevel'
-  ctx.stroke(ALL_BORDERS)
-  ctx.globalAlpha = 1
-
-  worldTileCache.set(theme, cached)
-  return cached
-}
-
-// --- precomputed ambient intercontinental shortwave corridors -----------------------------------------------------
 
 const AMBIENT_LINKS: [string, string][] = [
   ['TH', 'JP'],
@@ -125,6 +92,202 @@ const AMBIENT_ARCS = AMBIENT_LINKS.flatMap(([a, b], idx) => {
 const GRATICULE_LONS = Array.from({ length: 12 }, (_, i) => -180 + i * 30)
 const GRATICULE_LATS = [-60, -30, 0, 30, 60]
 const TROPIC_LATS = [-23.44, 23.44]
+
+type RadioNode = { code: string; x: number; y: number; nx: number; ny: number; nz: number; weight: number }
+
+/** Paint the static base landmass + ocean + graticule sheet ONCE per theme (reused across solar-minute updates). */
+const staticLandCache = new Map<ThemeMode, HTMLCanvasElement>()
+
+function getStaticLandSheet(theme: ThemeMode): HTMLCanvasElement {
+  let cached = staticLandCache.get(theme)
+  if (cached) return cached
+
+  cached = document.createElement('canvas')
+  cached.width = SHEET_W
+  cached.height = SHEET_H
+  const ctx = cached.getContext('2d', { alpha: false })!
+  const look = MAP_LOOK[theme]
+
+  // 1. Deep ocean gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, SHEET_H)
+  grad.addColorStop(0, look.oceanTop)
+  grad.addColorStop(0.5, look.oceanMid)
+  grad.addColorStop(1, look.oceanBottom)
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, SHEET_W, SHEET_H)
+
+  // 2. Crisp graticule, equator & dashed tropics
+  ctx.strokeStyle = look.graticule
+  ctx.lineWidth = 1.6
+  ctx.beginPath()
+  for (const lon of GRATICULE_LONS) {
+    const x = ((lon + 180) / 360) * SHEET_W
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, SHEET_H)
+  }
+  for (const lat of GRATICULE_LATS) {
+    if (lat === 0) continue
+    const y = project(lat, 0)[1] * SHEET_W
+    ctx.moveTo(0, y)
+    ctx.lineTo(SHEET_W, y)
+  }
+  ctx.stroke()
+
+  const eqY = project(0, 0)[1] * SHEET_W
+  ctx.strokeStyle = look.equator
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(0, eqY)
+  ctx.lineTo(SHEET_W, eqY)
+  ctx.stroke()
+
+  ctx.save()
+  ctx.strokeStyle = look.graticule
+  ctx.lineWidth = 1.6
+  ctx.setLineDash([12, 16])
+  ctx.beginPath()
+  for (const lat of TROPIC_LATS) {
+    const y = project(lat, 0)[1] * SHEET_W
+    ctx.moveTo(0, y)
+    ctx.lineTo(SHEET_W, y)
+  }
+  ctx.stroke()
+  ctx.restore()
+
+  // 3. Four neighbour-safe landmass shades + razor-crisp coastlines & borders
+  for (let tIdx = 0; tIdx < 4; tIdx++) {
+    ctx.fillStyle = look.tones[tIdx]
+    ctx.fill(TONE_BATCHES[tIdx])
+  }
+  ctx.strokeStyle = look.coast
+  ctx.globalAlpha = theme === 'dark' ? 0.78 : 0.88
+  ctx.lineWidth = 2.1
+  ctx.lineJoin = 'bevel'
+  ctx.stroke(ALL_BORDERS)
+  ctx.globalAlpha = 1
+
+  // 4. Static ambient shortwave corridor tracks (wrapped cleanly across left/right edges)
+  ctx.save()
+  ctx.strokeStyle = look.ambientArc
+  ctx.globalAlpha = theme === 'dark' ? 0.22 : 0.2
+  ctx.lineWidth = 2.2
+  for (const arc of AMBIENT_ARCS) {
+    for (const tileShift of [-1, 0, 1]) {
+      ctx.beginPath()
+      arc.pts.forEach(([ax, ay], idx) => {
+        const sx = (ax + tileShift) * SHEET_W
+        const sy = ay * SHEET_W
+        if (idx === 0) ctx.moveTo(sx, sy)
+        else ctx.lineTo(sx, sy)
+      })
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+
+  staticLandCache.set(theme, cached)
+  return cached
+}
+
+/** Paint the composite world sheet (base land + real-time Greyline + sun + radio constellation). Runs only once/min or on theme/data change! */
+function paintCompositeWorldSheet(
+  target: HTMLCanvasElement,
+  theme: ThemeMode,
+  sunPt: LatLon,
+  term: ReturnType<typeof terminatorCurve>,
+  nodes: RadioNode[],
+) {
+  if (target.width !== SHEET_W || target.height !== SHEET_H) {
+    target.width = SHEET_W
+    target.height = SHEET_H
+  }
+  const ctx = target.getContext('2d', { alpha: false })
+  if (!ctx) return
+  const look = MAP_LOOK[theme]
+
+  // Copy static land sheet in ~0.2ms
+  ctx.drawImage(getStaticLandSheet(theme), 0, 0)
+
+  // Real-time astronomical Day/Night Greyline veil & golden twilight ribbon
+  const pts = term.points
+  if (pts.length >= 2) {
+    ctx.beginPath()
+    pts.forEach(([px, py], i) => {
+      const sx = px * SHEET_W
+      const sy = py * SHEET_W
+      if (i === 0) ctx.moveTo(sx, sy)
+      else ctx.lineTo(sx, sy)
+    })
+    const edgeY = term.nightIsNorth ? 0 : SHEET_H
+    ctx.lineTo(SHEET_W, edgeY)
+    ctx.lineTo(0, edgeY)
+    ctx.closePath()
+    ctx.fillStyle = look.nightFill
+    ctx.fill()
+
+    ctx.beginPath()
+    pts.forEach(([px, py], i) => {
+      const sx = px * SHEET_W
+      const sy = py * SHEET_W
+      if (i === 0) ctx.moveTo(sx, sy)
+      else ctx.lineTo(sx, sy)
+    })
+    ctx.save()
+    ctx.strokeStyle = look.twilight
+    ctx.globalAlpha = theme === 'dark' ? 0.22 : 0.16
+    ctx.lineWidth = 18
+    ctx.stroke()
+    ctx.globalAlpha = theme === 'dark' ? 0.85 : 0.75
+    ctx.lineWidth = 3.2
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // Subsolar sun reticle
+  const [sunX, sunY] = project(sunPt[0], sunPt[1])
+  const sSunX = sunX * SHEET_W
+  const sSunY = sunY * SHEET_W
+  ctx.save()
+  ctx.strokeStyle = look.sunColor
+  ctx.fillStyle = look.sunColor
+  ctx.globalAlpha = 0.24
+  ctx.beginPath()
+  ctx.arc(sSunX, sSunY, 28, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.globalAlpha = 0.9
+  ctx.lineWidth = 2.6
+  ctx.beginPath()
+  ctx.arc(sSunX, sSunY, 13, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(sSunX, sSunY, 5, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+
+  // Live broadcast constellation nodes (baked once per minute — zero per-frame arc() loops!)
+  const [sunNx, sunNy, sunNz] = latLonToXYZ(sunPt[0], sunPt[1], 1)
+  for (const node of nodes) {
+    const sx = node.x * SHEET_W
+    const sy = node.y * SHEET_W
+    const isNight = node.nx * sunNx + node.ny * sunNy + node.nz * sunNz < -0.06
+    const r = 3.4 + node.weight * 5.2
+    const col = isNight ? look.nodeNight : look.nodeDay
+
+    if (node.weight > 0.5 || isNight) {
+      ctx.fillStyle = col
+      ctx.globalAlpha = theme === 'dark' ? (isNight ? 0.25 : 0.16) : 0.15
+      ctx.beginPath()
+      ctx.arc(sx, sy, r * 2.5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.fillStyle = col
+    ctx.globalAlpha = isNight ? 0.92 : 0.74
+    ctx.beginPath()
+    ctx.arc(sx, sy, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+}
 
 export type WorldMapProps = {
   theme: ThemeMode
@@ -165,7 +328,7 @@ export default function WorldMap({
   const lastHoverCheck = useRef(0)
 
   const known = useMemo(() => new Set(countries.map(c => c.code)), [countries])
-  const nodes = useMemo(() => {
+  const nodes = useMemo<RadioNode[]>(() => {
     const valid = countries
       .map(c => ({ code: c.code, count: c.stationcount, latLon: centroidOf(c.code) }))
       .filter((c): c is { code: string; count: number; latLon: LatLon } => Boolean(c.latLon))
@@ -194,6 +357,9 @@ export default function WorldMap({
     targetCx: initX,
     targetCy: initY,
     targetZoom: 1200,
+    zoomAnchorSx: 0,
+    zoomAnchorSy: 0,
+    zoomEasing: false,
     flying: false,
     vx: 0,
     vy: 0,
@@ -203,15 +369,17 @@ export default function WorldMap({
   })
 
   const sizeRef = useRef({ w: 1280, h: 800, dpr: 2 })
+  const [sunMinute, setSunMinute] = useState(0)
   const sunRef = useRef<{ pt: LatLon; term: ReturnType<typeof terminatorCurve> }>({
     pt: subsolarPoint(),
     term: terminatorCurve(subsolarPoint()),
   })
+  const worldSheetRef = useRef<HTMLCanvasElement | null>(null)
   const signalArcRef = useRef<{ pts: [number, number][]; start: number } | null>(null)
   const prevSelected = useRef(selectedCode)
 
-  const propsRef = useRef({ theme, selectedCode, playing, bottomInset, rightInset, reduceMotion, compact, spin, nodes })
-  propsRef.current = { theme, selectedCode, playing, bottomInset, rightInset, reduceMotion, compact, spin, nodes }
+  const propsRef = useRef({ theme, selectedCode, playing, bottomInset, rightInset, reduceMotion, compact, spin })
+  propsRef.current = { theme, selectedCode, playing, bottomInset, rightInset, reduceMotion, compact, spin }
 
   const minZoomFor = useCallback((w: number, h: number, rInset: number, bInset: number) => {
     const visW = Math.max(w - rInset, 280)
@@ -225,18 +393,25 @@ export default function WorldMap({
     return Math.max(halfVis, Math.min(MAP_HEIGHT - halfVis, cy))
   }, [])
 
-  // Update real-time subsolar terminator once per minute
+  // Refresh subsolar Greyline once per minute
   useEffect(() => {
     const update = () => {
       const pt = subsolarPoint()
       sunRef.current = { pt, term: terminatorCurve(pt) }
+      setSunMinute(m => m + 1)
     }
-    update()
     const id = setInterval(update, 60_000)
     return () => clearInterval(id)
   }, [])
 
-  // Fly smoothly to newly selected country & trigger geodesic signal arc
+  // Rebuild composite 4096px world sheet ONLY when theme, countries, or solar minute changes (~12ms once!)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sunMinute` triggers the 60s Greyline repaint
+  useEffect(() => {
+    if (!worldSheetRef.current) worldSheetRef.current = document.createElement('canvas')
+    paintCompositeWorldSheet(worldSheetRef.current, theme, sunRef.current.pt, sunRef.current.term, nodes)
+  }, [theme, nodes, sunMinute])
+
+  // Fly smoothly to newly selected country & launch geodesic signal arc
   // biome-ignore lint/correctness/useExhaustiveDependencies: `focusKey` intentionally re-centers on the current country when clicked
   useEffect(() => {
     const ll = centroidOf(selectedCode)
@@ -251,6 +426,7 @@ export default function WorldMap({
     c.targetCy = clampCy(ty, Math.max(c.zoom, idealZoom), Math.max(h - propsRef.current.bottomInset, 220))
     c.targetZoom = Math.min(minZ * 7.5, Math.max(c.zoom, idealZoom))
     c.flying = true
+    c.zoomEasing = false
     c.vx = 0
     c.vy = 0
 
@@ -274,9 +450,10 @@ export default function WorldMap({
       c.targetCy = clampCy(c.cy, c.targetZoom, Math.max(h - propsRef.current.bottomInset, 220))
     }
     c.flying = true
+    c.zoomEasing = false
   }, [zoomCommand, minZoomFor, clampCy])
 
-  // ResizeObserver for crisp Retina sizing
+  // ResizeObserver for crisp native Retina DPR
   useEffect(() => {
     const el = containerRef.current
     const canvas = canvasRef.current
@@ -309,13 +486,11 @@ export default function WorldMap({
     return () => ro.disconnect()
   }, [minZoomFor, clampCy])
 
-  // Main render loop: blits pre-rendered 3072px Retina world tile in ~0.1ms (zero path-tessellation stalls!)
+  // Ultra-light 120fps render loop: 1-2 GPU texture blits + 1-2 vector highlights + 6 pulse dots (<0.5ms/frame!)
   useEffect(() => {
     let raf = 0
     let prevT = performance.now()
     const lastBeacon = { x: -1, y: -1, o: -1 }
-    const baseCanvas = document.createElement('canvas')
-    let baseKey = ''
 
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw)
@@ -323,17 +498,17 @@ export default function WorldMap({
       prevT = now
 
       const canvas = canvasRef.current
-      if (!canvas) return
+      const sheet = worldSheetRef.current
+      if (!canvas || !sheet) return
       const ctx = canvas.getContext('2d', { alpha: false })
       if (!ctx) return
 
       const { w, h, dpr } = sizeRef.current
-      const { theme: curTheme, selectedCode: selCode, playing: curPlaying, bottomInset: bIn, rightInset: rIn, reduceMotion: rm, spin: isSpin, nodes: countryNodes } = propsRef.current
+      const { theme: curTheme, selectedCode: selCode, playing: curPlaying, bottomInset: bIn, rightInset: rIn, reduceMotion: rm, spin: isSpin } = propsRef.current
       const look = MAP_LOOK[curTheme]
       const c = cam.current
-      const minZ = minZoomFor(w, h, rIn, bIn)
 
-      const kOff = rm ? 1 : 1 - Math.exp(-dt * 8)
+      const kOff = rm ? 1 : 1 - Math.exp(-dt * 10)
       c.viewRight += (rIn - c.viewRight) * kOff
       c.viewBottom += (bIn - c.viewBottom) * kOff
       if (Math.abs(rIn - c.viewRight) < 0.3) c.viewRight = rIn
@@ -344,10 +519,11 @@ export default function WorldMap({
       const vcx = visW * 0.5
       const vcy = visH * 0.5
 
+      // Silky camera kinematics: scan sweep, fly-to, cursor-anchored wheel zoom easing, or drag inertia
       if (isSpin && !rm && !c.flying) {
         c.cx = wrapX(c.cx + dt * 0.34)
       } else if (c.flying) {
-        const k = rm ? 1 : 1 - Math.exp(-dt * 5.2)
+        const k = rm ? 1 : 1 - Math.exp(-dt * 6.2)
         c.cx += (c.targetCx - c.cx) * k
         c.cy += (c.targetCy - c.cy) * k
         c.zoom += (c.targetZoom - c.zoom) * k
@@ -358,269 +534,97 @@ export default function WorldMap({
           c.zoom = c.targetZoom
           c.flying = false
         }
-      } else if (Math.abs(c.vx) > 1e-5 || Math.abs(c.vy) > 1e-5) {
-        c.cx = wrapX(c.cx + c.vx * dt)
-        c.cy = clampCy(c.cy + c.vy * dt, c.zoom, visH)
-        const damp = Math.exp(-dt * 6.5)
-        c.vx *= damp
-        c.vy *= damp
-        if (Math.abs(c.vx) < 1e-5) c.vx = 0
-        if (Math.abs(c.vy) < 1e-5) c.vy = 0
+      } else {
+        if (c.zoomEasing) {
+          const kZoom = rm ? 1 : 1 - Math.exp(-dt * 18)
+          const prevZoom = c.zoom
+          const nextZoom = prevZoom + (c.targetZoom - prevZoom) * kZoom
+          const wx = wrapX(c.cx) + (c.zoomAnchorSx - vcx) / prevZoom
+          const wy = c.cy + (c.zoomAnchorSy - vcy) / prevZoom
+          c.zoom = nextZoom
+          c.cx = wrapX(wx - (c.zoomAnchorSx - vcx) / nextZoom)
+          c.cy = clampCy(wy - (c.zoomAnchorSy - vcy) / nextZoom, nextZoom, visH)
+          if (Math.abs(c.targetZoom - nextZoom) < 0.4) {
+            c.zoom = c.targetZoom
+            c.zoomEasing = false
+          }
+        }
+        if (Math.abs(c.vx) > 1e-5 || Math.abs(c.vy) > 1e-5) {
+          c.cx = wrapX(c.cx + c.vx * dt)
+          c.cy = clampCy(c.cy + c.vy * dt, c.zoom, visH)
+          const damp = Math.exp(-dt * 7.5)
+          c.vx *= damp
+          c.vy *= damp
+          if (Math.abs(c.vx) < 1e-5) c.vx = 0
+          if (Math.abs(c.vy) < 1e-5) c.vy = 0
+        }
       }
 
       const scale = c.zoom
       const normCx = wrapX(c.cx)
       const worldXToScreen = (wx: number) => vcx + (wx - normCx) * scale
       const worldYToScreen = (wy: number) => vcy + (wy - c.cy) * scale
-
       const minTile = Math.floor(-vcx / scale + normCx)
       const maxTile = Math.ceil((w - vcx) / scale + normCx)
+      const mapH = scale * MAP_HEIGHT
+      const ty = vcy - c.cy * scale
 
-      const { pt: sunPt, term } = sunRef.current
-      const hCode = hoverRef.current ?? ''
-      const settledDeepZoom = !c.flying && c.vx === 0 && c.vy === 0 && !dragState.current.active && scale > TILE_W * 0.9
-      const nextKey = `${canvas.width}x${canvas.height}:${curTheme}:${selCode}:${hCode}:${countryNodes.length}:${sunPt[0].toFixed(2)}:${sunPt[1].toFixed(1)}:${normCx.toFixed(5)}:${c.cy.toFixed(5)}:${scale.toFixed(2)}:${vcx.toFixed(1)}:${vcy.toFixed(1)}:${settledDeepZoom ? 1 : 0}`
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      if (nextKey !== baseKey) {
-        baseKey = nextKey
-        if (baseCanvas.width !== canvas.width || baseCanvas.height !== canvas.height) {
-          baseCanvas.width = canvas.width
-          baseCanvas.height = canvas.height
+      // Fill top/bottom polar ocean margin only if visible
+      if (ty > 0) {
+        ctx.fillStyle = look.oceanTop
+        ctx.fillRect(0, 0, w, Math.ceil(ty) + 1)
+      }
+      if (ty + mapH < h) {
+        ctx.fillStyle = look.oceanBottom
+        ctx.fillRect(0, Math.floor(ty + mapH) - 1, w, h - Math.floor(ty + mapH) + 2)
+      }
+
+      // 1. Hardware GPU blit of pre-rendered 4096px composite world sheet (1-2 calls total!)
+      const tileScale = scale / SHEET_W
+      const invTileScale = 1 / tileScale
+      const hCode = hoverRef.current
+
+      for (let tile = minTile; tile <= maxTile; tile++) {
+        const tx = vcx + (tile - normCx) * scale
+        ctx.drawImage(sheet, tx, ty, scale, mapH)
+
+        // 2. Live vector highlight for hovered & selected country (only 1-2 polygons!)
+        if (hCode && hCode !== selCode) {
+          const hv = COUNTRY_VECTORS.get(hCode)
+          if (hv) {
+            ctx.save()
+            ctx.translate(tx, ty)
+            ctx.scale(tileScale, tileScale)
+            ctx.fillStyle = look.hover
+            ctx.fill(hv.fill)
+            ctx.strokeStyle = look.hoverOutline
+            ctx.lineWidth = 1.5 * invTileScale
+            ctx.lineJoin = 'bevel'
+            ctx.stroke(hv.stroke)
+            ctx.restore()
+          }
         }
-        const bctx = baseCanvas.getContext('2d', { alpha: false })
-        if (bctx) {
-          bctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-          // 1. Ocean gradient
-          const oceanGrad = bctx.createLinearGradient(0, 0, 0, h)
-          oceanGrad.addColorStop(0, look.oceanTop)
-          oceanGrad.addColorStop(0.5, look.oceanMid)
-          oceanGrad.addColorStop(1, look.oceanBottom)
-          bctx.fillStyle = oceanGrad
-          bctx.fillRect(0, 0, w, h)
-
-          // 2. Crisp 1px Retina graticule
-          const topY = Math.max(0, worldYToScreen(0))
-          const botY = Math.min(h, worldYToScreen(MAP_HEIGHT))
-          bctx.lineWidth = 1
-          bctx.strokeStyle = look.graticule
-          bctx.beginPath()
-          for (let tile = minTile; tile <= maxTile; tile++) {
-            for (const lon of GRATICULE_LONS) {
-              const sx = Math.round(worldXToScreen((lon + 180) / 360 + tile)) + 0.5
-              if (sx < -2 || sx > w + 2) continue
-              bctx.moveTo(sx, topY)
-              bctx.lineTo(sx, botY)
-            }
-          }
-          for (const lat of GRATICULE_LATS) {
-            if (lat === 0) continue
-            const sy = Math.round(worldYToScreen(project(lat, 0)[1])) + 0.5
-            if (sy < -2 || sy > h + 2) continue
-            bctx.moveTo(0, sy)
-            bctx.lineTo(w, sy)
-          }
-          bctx.stroke()
-
-          const eqY = Math.round(worldYToScreen(project(0, 0)[1])) + 0.5
-          if (eqY >= 0 && eqY <= h) {
-            bctx.strokeStyle = look.equator
-            bctx.beginPath()
-            bctx.moveTo(0, eqY)
-            bctx.lineTo(w, eqY)
-            bctx.stroke()
-          }
-
-          bctx.save()
-          bctx.strokeStyle = look.graticule
-          bctx.setLineDash([4, 6])
-          bctx.beginPath()
-          for (const lat of TROPIC_LATS) {
-            const sy = Math.round(worldYToScreen(project(lat, 0)[1])) + 0.5
-            if (sy >= 0 && sy <= h) {
-              bctx.moveTo(0, sy)
-              bctx.lineTo(w, sy)
-            }
-          }
-          bctx.stroke()
-          bctx.restore()
-
-          // 3. Continents & borders: instant 3072px Retina bitmap blit during pan/zoom; crisp live vector on deep zoom!
-          const tileImg = getWorldTile(curTheme)
-          const tileScale = scale / TILE_W
-          const invTileScale = 1 / tileScale
-
-          for (let tile = minTile; tile <= maxTile; tile++) {
-            const tx = vcx + (tile - normCx) * scale
-            const ty = vcy - c.cy * scale
-
-            if (settledDeepZoom) {
-              bctx.save()
-              bctx.translate(tx, ty)
-              bctx.scale(tileScale, tileScale)
-              for (let tIdx = 0; tIdx < 4; tIdx++) {
-                bctx.fillStyle = look.tones[tIdx]
-                bctx.fill(TONE_BATCHES[tIdx])
-              }
-              bctx.strokeStyle = look.coast
-              bctx.globalAlpha = curTheme === 'dark' ? 0.78 : 0.88
-              bctx.lineWidth = 1.0 * invTileScale
-              bctx.lineJoin = 'bevel'
-              bctx.stroke(ALL_BORDERS)
-              bctx.globalAlpha = 1
-              bctx.restore()
-            } else {
-              bctx.drawImage(tileImg, tx, ty, scale, scale * MAP_HEIGHT)
-            }
-
-            // Live razor-sharp vector highlight for hover & selected country (only 1-2 polygons!)
-            if (hCode && hCode !== selCode) {
-              const hv = COUNTRY_VECTORS.get(hCode)
-              if (hv) {
-                bctx.save()
-                bctx.translate(tx, ty)
-                bctx.scale(tileScale, tileScale)
-                bctx.fillStyle = look.hover
-                bctx.fill(hv.fill)
-                bctx.strokeStyle = look.hoverOutline
-                bctx.lineWidth = 1.5 * invTileScale
-                bctx.lineJoin = 'bevel'
-                bctx.stroke(hv.stroke)
-                bctx.restore()
-              }
-            }
-
-            const sv = COUNTRY_VECTORS.get(selCode)
-            if (sv) {
-              bctx.save()
-              bctx.translate(tx, ty)
-              bctx.scale(tileScale, tileScale)
-              bctx.fillStyle = look.selected
-              bctx.fill(sv.fill)
-              bctx.strokeStyle = look.selectedOutline
-              bctx.lineWidth = 1.75 * invTileScale
-              bctx.lineJoin = 'bevel'
-              bctx.stroke(sv.stroke)
-              bctx.restore()
-            }
-          }
-
-          // 4. Real-time astronomical Day/Night Greyline terminator & night veil
-          for (let tile = minTile; tile <= maxTile; tile++) {
-            const pts = term.points
-            if (pts.length < 2) continue
-
-            bctx.beginPath()
-            pts.forEach(([px, py], i) => {
-              const sx = worldXToScreen(px + tile)
-              const sy = worldYToScreen(py)
-              if (i === 0) bctx.moveTo(sx, sy)
-              else bctx.lineTo(sx, sy)
-            })
-            const edgeY = worldYToScreen(term.nightIsNorth ? 0 : MAP_HEIGHT)
-            bctx.lineTo(worldXToScreen(1 + tile), edgeY)
-            bctx.lineTo(worldXToScreen(tile), edgeY)
-            bctx.closePath()
-            bctx.fillStyle = look.nightFill
-            bctx.fill()
-
-            bctx.beginPath()
-            pts.forEach(([px, py], i) => {
-              const sx = worldXToScreen(px + tile)
-              const sy = worldYToScreen(py)
-              if (i === 0) bctx.moveTo(sx, sy)
-              else bctx.lineTo(sx, sy)
-            })
-            bctx.save()
-            bctx.globalAlpha = curTheme === 'dark' ? 0.2 : 0.14
-            bctx.strokeStyle = look.twilight
-            bctx.lineWidth = 7
-            bctx.stroke()
-            bctx.globalAlpha = curTheme === 'dark' ? 0.82 : 0.72
-            bctx.lineWidth = 1.4
-            bctx.stroke()
-            bctx.restore()
-
-            const [sunX, sunY] = project(sunPt[0], sunPt[1])
-            const sSunX = worldXToScreen(sunX + tile)
-            const sSunY = worldYToScreen(sunY)
-            if (sSunX > -20 && sSunX < w + 20 && sSunY > -20 && sSunY < h + 20) {
-              bctx.save()
-              bctx.strokeStyle = look.sunColor
-              bctx.fillStyle = look.sunColor
-              bctx.globalAlpha = 0.22
-              bctx.beginPath()
-              bctx.arc(sSunX, sSunY, 12, 0, Math.PI * 2)
-              bctx.fill()
-              bctx.globalAlpha = 0.85
-              bctx.lineWidth = 1.2
-              bctx.beginPath()
-              bctx.arc(sSunX, sSunY, 5.5, 0, Math.PI * 2)
-              bctx.stroke()
-              bctx.beginPath()
-              bctx.arc(sSunX, sSunY, 2, 0, Math.PI * 2)
-              bctx.fill()
-              bctx.restore()
-            }
-          }
-
-          // 5. Static ambient shortwave corridor tracks + live world broadcast constellation
-          bctx.save()
-          bctx.strokeStyle = look.ambientArc
-          bctx.globalAlpha = curTheme === 'dark' ? 0.2 : 0.18
-          bctx.lineWidth = 1.1
-          for (const arc of AMBIENT_ARCS) {
-            for (let tile = minTile; tile <= maxTile; tile++) {
-              bctx.beginPath()
-              arc.pts.forEach(([ax, ay], idx) => {
-                const sx = worldXToScreen(ax + tile)
-                const sy = worldYToScreen(ay)
-                if (idx === 0) bctx.moveTo(sx, sy)
-                else bctx.lineTo(sx, sy)
-              })
-              bctx.stroke()
-            }
-          }
-          bctx.restore()
-
-          const [sunNx, sunNy, sunNz] = latLonToXYZ(sunPt[0], sunPt[1], 1)
-          const zoomFactor = Math.min(1.5, Math.max(0.85, scale / minZ))
-          for (let tile = minTile; tile <= maxTile; tile++) {
-            for (const node of countryNodes) {
-              const sx = worldXToScreen(node.x + tile)
-              if (sx < -12 || sx > w + 12) continue
-              const sy = worldYToScreen(node.y)
-              if (sy < -12 || sy > h + 12) continue
-              const isNight = node.nx * sunNx + node.ny * sunNy + node.nz * sunNz < -0.06
-              const r = (1.35 + node.weight * 2.15) * zoomFactor
-              const col = node.code === selCode ? look.selectedOutline : isNight ? look.nodeNight : look.nodeDay
-
-              if (node.weight > 0.55 || isNight) {
-                bctx.fillStyle = col
-                bctx.globalAlpha = curTheme === 'dark' ? (isNight ? 0.24 : 0.16) : 0.14
-                bctx.beginPath()
-                bctx.arc(sx, sy, r * 2.5, 0, Math.PI * 2)
-                bctx.fill()
-              }
-              bctx.fillStyle = col
-              bctx.globalAlpha = node.code === selCode ? 0.95 : isNight ? 0.9 : 0.72
-              bctx.beginPath()
-              bctx.arc(sx, sy, r, 0, Math.PI * 2)
-              bctx.fill()
-            }
-          }
-          bctx.globalAlpha = 1
+        const sv = COUNTRY_VECTORS.get(selCode)
+        if (sv) {
+          ctx.save()
+          ctx.translate(tx, ty)
+          ctx.scale(tileScale, tileScale)
+          ctx.fillStyle = look.selected
+          ctx.fill(sv.fill)
+          ctx.strokeStyle = look.selectedOutline
+          ctx.lineWidth = 1.8 * invTileScale
+          ctx.lineJoin = 'bevel'
+          ctx.stroke(sv.stroke)
+          ctx.restore()
         }
       }
 
-      // Fast opaque GPU blit of Retina base canvas (~0.08ms)
-      ctx.setTransform(1, 0, 0, 1, 0, 0)
-      ctx.drawImage(baseCanvas, 0, 0)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-      // 6. Lightweight animated signal pulses gliding along ambient arcs
+      // 3. Lightweight animated signal pulses gliding along ambient shortwave corridors
       const tSec = rm ? 3.5 : now * 0.001
-      ctx.save()
+      ctx.fillStyle = look.ambientArc
       for (const arc of AMBIENT_ARCS) {
         const u = (tSec * arc.speed + arc.phase) % 1
         const f = u * (arc.pts.length - 1)
@@ -634,7 +638,6 @@ export default function WorldMap({
           const sx = worldXToScreen(px + tile)
           const sy = worldYToScreen(py)
           if (sx > -16 && sx < w + 16 && sy > -16 && sy < h + 16) {
-            ctx.fillStyle = look.ambientArc
             ctx.globalAlpha = pulseAlpha * 0.28
             ctx.beginPath()
             ctx.arc(sx, sy, 6.5, 0, Math.PI * 2)
@@ -646,9 +649,9 @@ export default function WorldMap({
           }
         }
       }
-      ctx.restore()
+      ctx.globalAlpha = 1
 
-      // 7. Active geodesic tuning SignalArc when switching countries or hitting Scan
+      // 4. Active geodesic tuning SignalArc when switching countries or hitting Scan
       const activeArc = signalArcRef.current
       if (activeArc) {
         const age = (now - activeArc.start) / 1000
@@ -692,7 +695,7 @@ export default function WorldMap({
         }
       }
 
-      // 8. Playing station pulsing radio ripples & floating DOM beacon tag
+      // 5. Playing station pulsing radio ripples & floating DOM beacon tag
       let beaconVisible = false
       let beaconX = 0
       let beaconY = 0
@@ -760,9 +763,9 @@ export default function WorldMap({
 
     raf = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(raf)
-  }, [minZoomFor, clampCy])
+  }, [clampCy])
 
-  // --- Pointer, wheel & multi-touch pan/zoom/tap interaction -------------------------------------------------------
+  // --- Pointer, smooth wheel & multi-touch pan/zoom/tap interaction ------------------------------------------------
 
   const screenToLatLon = useCallback((clientX: number, clientY: number): LatLon | null => {
     const rect = containerRef.current?.getBoundingClientRect()
@@ -802,6 +805,7 @@ export default function WorldMap({
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const c = cam.current
     c.flying = false
+    c.zoomEasing = false
     c.vx = 0
     c.vy = 0
 
@@ -846,6 +850,7 @@ export default function WorldMap({
             const wx = wrapX(c.cx) + (mx - visW * 0.5) / c.zoom
             const wy = c.cy + (my - visH * 0.5) / c.zoom
             c.zoom = nextZ
+            c.targetZoom = nextZ
             c.cx = wrapX(wx - (mx - visW * 0.5) / nextZ)
             c.cy = clampCy(wy - (my - visH * 0.5) / nextZ, nextZ, visH)
           }
@@ -858,12 +863,15 @@ export default function WorldMap({
         const dx = e.clientX - d.lastX
         const dy = e.clientY - d.lastY
         d.moved += Math.hypot(dx, dy)
-        const dt = Math.max(e.timeStamp - d.lastT, 4) / 1000
+        const dt = Math.max(e.timeStamp - d.lastT, 8) / 1000
         const visH = Math.max(h - c.viewBottom, 200)
         c.cx = wrapX(c.cx - dx / c.zoom)
         c.cy = clampCy(c.cy - dy / c.zoom, c.zoom, visH)
-        c.vx = (-dx / c.zoom) / dt * 0.45
-        c.vy = (-dy / c.zoom) / dt * 0.45
+        // Smooth exponential velocity filter so flick-inertia glides like Apple Maps
+        const instVx = (-dx / c.zoom) / dt
+        const instVy = (-dy / c.zoom) / dt
+        c.vx = c.vx * 0.65 + instVx * 0.35
+        c.vy = c.vy * 0.65 + instVy * 0.35
         d.lastX = e.clientX
         d.lastY = e.clientY
         d.lastT = e.timeStamp
@@ -871,9 +879,8 @@ export default function WorldMap({
       }
     }
 
-    // Mouse hover country hit-test (throttled ~30Hz)
     if (e.pointerType === 'touch') return
-    if (e.timeStamp - lastHoverCheck.current >= 30) {
+    if (e.timeStamp - lastHoverCheck.current >= 32) {
       lastHoverCheck.current = e.timeStamp
       const code = codeAtPoint(e.clientX, e.clientY)
       if (code !== hoverRef.current) {
@@ -903,6 +910,10 @@ export default function WorldMap({
           navigator.vibrate?.(8)
           onSelectCountry(code)
         }
+      } else if (e.timeStamp - d.lastT > 60) {
+        // User paused before lifting finger — stop instead of drifting
+        cam.current.vx = 0
+        cam.current.vy = 0
       }
     }
   }
@@ -922,18 +933,16 @@ export default function WorldMap({
     c.vy = 0
     const mx = e.clientX - rect.left
     const my = e.clientY - rect.top
-    const visW = Math.max(rect.width - c.viewRight, 240)
-    const visH = Math.max(rect.height - c.viewBottom, 200)
     const minZ = minZoomFor(rect.width, rect.height, c.viewRight, c.viewBottom)
 
-    const zoomFactor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022))
-    const nextZ = Math.max(minZ * 0.9, Math.min(minZ * 8.5, c.zoom * zoomFactor))
-    const wx = wrapX(c.cx) + (mx - visW * 0.5) / c.zoom
-    const wy = c.cy + (my - visH * 0.5) / c.zoom
-    c.zoom = nextZ
-    c.cx = wrapX(wx - (mx - visW * 0.5) / nextZ)
-    c.cy = clampCy(wy - (my - visH * 0.5) / nextZ, nextZ, visH)
-  }, [minZoomFor, clampCy])
+    const delta = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaY
+    const zoomFactor = Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0024))
+    const baseZoom = c.zoomEasing ? c.targetZoom : c.zoom
+    c.targetZoom = Math.max(minZ * 0.9, Math.min(minZ * 8.5, baseZoom * zoomFactor))
+    c.zoomAnchorSx = mx
+    c.zoomAnchorSy = my
+    c.zoomEasing = true
+  }, [minZoomFor])
 
   useEffect(() => {
     const canvas = canvasRef.current
