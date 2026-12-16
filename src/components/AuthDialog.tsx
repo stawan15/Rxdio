@@ -4,7 +4,7 @@ import { signIn } from '../services/auth'
 import { Dialog } from './Dialog'
 
 const MIN_PASSWORD = 8
-const field = 'h-12 w-full rounded-xl border border-border bg-surface-muted/70 px-4 text-base outline-none transition-colors placeholder:text-foreground-muted focus:border-accent focus:bg-surface-raised'
+const field = 'h-11 w-full rounded-[2px] border border-border bg-surface px-3.5 text-base outline-none transition-colors placeholder:text-foreground-muted focus:border-accent'
 
 export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
@@ -29,15 +29,15 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
 
   return (
     <Dialog open={open} onClose={onClose} title={mode === 'login' ? 'Sign in' : 'Create account'}>
-      <p className="-mt-1 mb-4 text-sm text-foreground-muted">Save stations and build playlists across devices. Listening never requires an account.</p>
+      <p className="mb-4 text-sm text-foreground-muted">Save stations and build playlists across devices. Listening never requires an account.</p>
 
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-surface-muted/80 p-1">
+      <div className="mb-4 grid grid-cols-2 gap-1 border border-border bg-surface p-1">
         {(['login', 'signup'] as const).map(m => (
           <button
             key={m}
             type="button"
             onClick={() => switchMode(m)}
-            className={cn('h-11 cursor-pointer rounded-xl text-sm font-semibold transition-all', mode === m ? 'bg-surface-raised text-foreground shadow-sm ring-1 ring-border/80' : 'text-foreground-muted hover:text-foreground')}
+            className={cn('h-9 cursor-pointer rounded-[2px] font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] transition-colors', mode === m ? 'bg-foreground text-surface' : 'text-foreground-muted hover:text-foreground')}
           >
             {m === 'login' ? 'Sign in' : 'Sign up'}
           </button>
@@ -61,7 +61,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
             type="button"
             onClick={() => setShowPassword(v => !v)}
             aria-pressed={showPassword}
-            className="absolute right-1 top-1/2 h-10 -translate-y-1/2 cursor-pointer rounded-lg px-3 font-mono text-[0.65rem] font-semibold uppercase tracking-wider text-foreground-muted transition-colors hover:text-foreground"
+            className="absolute right-1 top-1/2 h-9 -translate-y-1/2 cursor-pointer rounded-[2px] px-3 font-mono text-[0.62rem] font-semibold uppercase tracking-wider text-foreground-muted transition-colors hover:text-foreground"
           >
             {showPassword ? 'Hide' : 'Show'}
           </button>
@@ -78,7 +78,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
               minLength={MIN_PASSWORD}
               autoComplete="new-password"
             />
-            <p className="px-1 text-xs text-foreground-muted">
+            <p className="text-xs text-foreground-muted">
               At least {MIN_PASSWORD} characters. There's no password reset yet, so keep it somewhere safe.
             </p>
           </>
@@ -87,14 +87,14 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
           <p
             role="alert"
             className={cn(
-              'rounded-xl border bg-surface-muted px-4 py-3 text-sm text-foreground',
-              message.ok ? 'border-accent' : 'border-foreground/35',
+              'rounded-[2px] border bg-surface px-3.5 py-2.5 text-sm text-foreground',
+              message.ok ? 'border-accent' : 'border-foreground/40',
             )}
           >
             {message.text}
           </p>
         )}
-        <button type="submit" disabled={busy} className="mt-1 h-12 cursor-pointer rounded-xl bg-accent font-semibold text-accent-fg shadow-[var(--c-shadow-accent)] transition-[opacity,transform] hover:opacity-95 active:scale-[0.99] disabled:opacity-50">
+        <button type="submit" disabled={busy} className="mt-1 h-11 cursor-pointer rounded-[2px] bg-foreground font-mono text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-surface transition-colors hover:bg-accent hover:text-accent-fg active:translate-y-px disabled:opacity-50">
           {busy ? 'Securing your password…' : mode === 'login' ? 'Sign in' : 'Create account'}
         </button>
       </form>

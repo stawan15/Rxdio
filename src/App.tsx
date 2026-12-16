@@ -9,6 +9,7 @@ import { Header } from './components/Header'
 import { Icon } from './components/icons'
 import WorldMap from './components/map/WorldMap'
 import { PlaylistManager, PlaylistPicker } from './components/Playlists'
+import { MobileScanButton } from './components/ScanButton'
 import { StationList } from './components/StationList'
 import { Toast } from './components/Toast'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
@@ -189,15 +190,15 @@ export default function App() {
     />
   )
 
-  const desktopRightInset = isDesktop && !zenMode ? 430 : 0
-  const mapBottomInset = isDesktop ? (station ? 60 : 0) : Math.max(0, sheetHeight - 36)
+  const desktopRightInset = isDesktop && !zenMode ? 396 : 0
+  const mapBottomInset = isDesktop ? 0 : Math.max(0, sheetHeight - 28)
 
   return (
     <div
       className="fixed inset-0 flex flex-col bg-surface text-foreground"
       style={{
         '--player-h': station
-          ? (isDesktop ? '98px' : 'calc(76px + env(safe-area-inset-bottom))')
+          ? (isDesktop ? '72px' : 'calc(64px + env(safe-area-inset-bottom))')
           : 'env(safe-area-inset-bottom)',
       } as CSSProperties}
     >
@@ -226,8 +227,11 @@ export default function App() {
         }
       />
 
-      {/* Full-bleed Interactive 2D World Map Stage */}
-      <main className="relative flex min-h-0 flex-1" style={{ marginBottom: isDesktop ? 0 : 'var(--player-h)' }}>
+      {/* Full-bleed Interactive 2D World Map Stage bounded cleanly between top bar & player deck */}
+      <main
+        className="relative mt-[calc(3.5rem+env(safe-area-inset-top))] flex min-h-0 flex-1"
+        style={{ marginBottom: 'var(--player-h)' }}
+      >
         <div className="relative min-w-0 flex-1">
           <WorldMap
             theme={theme}
@@ -244,113 +248,101 @@ export default function App() {
             onSelectCountry={selectCountry}
           />
 
-          {/* First-visit onboarding pill */}
+          {/* First-visit architectural notice bar */}
           {hintOpen && (
             <div
-              className="pointer-events-none absolute top-20 z-20 flex justify-center px-4 md:top-[84px]"
+              className="pointer-events-none absolute top-4 z-20 flex justify-center px-4"
               style={{ left: 0, right: desktopRightInset }}
             >
-              <p className="glass-dock pointer-events-auto flex animate-fade-in items-center gap-2 rounded-full py-1 pl-4 pr-1 text-[0.8rem] text-foreground-muted">
-                <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-                <span>Drag the map & tap any country, or hit Scan</span>
+              <p className="pointer-events-auto flex animate-fade-in items-center gap-2.5 rounded-[2px] border border-border bg-surface-raised py-1 pl-3.5 pr-1 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-foreground-muted shadow-dropdown">
+                <span className="size-1.5 shrink-0 bg-accent" aria-hidden="true" />
+                <span>Drag map & tap any country, or press Scan</span>
                 <button
                   type="button"
                   onClick={dismissHint}
                   aria-label="Dismiss tip"
-                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
                 >
-                  <Icon name="close" size={14} />
+                  <Icon name="close" size={13} />
                 </button>
               </p>
             </div>
           )}
 
-          {/* Desktop On-Stage Live Telemetry & Quick Zoom Controls */}
+          {/* Desktop On-Stage Architectural Telemetry & Zoom Strip */}
           {isDesktop && (
-            <div
-              className="pointer-events-none fixed left-5 z-20 flex items-end gap-2.5 transition-[bottom] duration-300"
-              style={{ bottom: station ? 106 : 20 }}
-            >
-              <div className="glass-dock pointer-events-auto flex items-center gap-3 rounded-2xl px-3.5 py-2.5">
-                <div className="flex flex-col">
-                  <span className="font-mono text-[0.54rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
-                    Coordinates
+            <div className="pointer-events-none absolute bottom-4 left-4 z-20 flex items-stretch gap-2">
+              <div className="pointer-events-auto flex items-stretch divide-x divide-border rounded-[2px] border border-border bg-surface/95 shadow-dropdown">
+                <div className="flex flex-col justify-center px-3 py-2">
+                  <span className="font-mono text-[0.52rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                    Coords
                   </span>
-                  <span className="mt-0.5 font-mono text-[0.72rem] font-medium tabular-nums text-foreground">
+                  <span className="mt-0.5 font-mono text-[0.68rem] font-medium tabular-nums text-foreground">
                     {coords ?? '0.0°N · 0.0°E'}
                   </span>
                 </div>
                 {solarPhase && localTime && (
-                  <>
-                    <span aria-hidden="true" className="h-6 w-px bg-border/80" />
-                    <div className="flex flex-col">
-                      <span className="font-mono text-[0.54rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
-                        Solar time
-                      </span>
-                      <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[0.72rem] font-medium uppercase tabular-nums text-foreground">
-                        <Icon name={solarPhase === 'day' ? 'sun' : solarPhase === 'twilight' ? 'twilight' : 'moon'} size={12} className="text-accent" />
-                        {localTime} · {solarPhase}
-                      </span>
-                    </div>
-                  </>
+                  <div className="flex flex-col justify-center px-3 py-2">
+                    <span className="font-mono text-[0.52rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+                      Solar
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[0.68rem] font-medium uppercase tabular-nums text-foreground">
+                      <Icon name={solarPhase === 'day' ? 'sun' : solarPhase === 'twilight' ? 'twilight' : 'moon'} size={11} className="text-accent" />
+                      {localTime} · {solarPhase}
+                    </span>
+                  </div>
                 )}
               </div>
 
-              <div className="glass-dock pointer-events-auto flex items-center gap-0.5 rounded-2xl p-1">
+              <div className="pointer-events-auto flex items-stretch divide-x divide-border rounded-[2px] border border-border bg-surface/95 shadow-dropdown">
                 <button
                   type="button"
                   onClick={() => setZoomCommand(z => ({ seq: z.seq + 1, delta: -1 }))}
                   aria-label="Zoom in"
                   title="Zoom in"
-                  className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                  className="flex w-10 cursor-pointer items-center justify-center text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground"
                 >
-                  <Icon name="plus" size={16} />
+                  <Icon name="plus" size={15} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setZoomCommand(z => ({ seq: z.seq + 1, delta: 1 }))}
                   aria-label="Zoom out"
                   title="Zoom out"
-                  className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                  className="flex w-10 cursor-pointer items-center justify-center text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground"
                 >
-                  <Icon name="minus" size={16} />
+                  <Icon name="minus" size={15} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setFocusKey(k => k + 1)}
                   aria-label="Center on selected country"
                   title="Re-center map"
-                  className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                  className="flex w-10 cursor-pointer items-center justify-center text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground"
                 >
-                  <Icon name="compass" size={16} />
+                  <Icon name="compass" size={15} />
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* Mobile Scan FAB in thumb zone riding above the sheet */}
+        {/* Mobile Machined Field Scan Key riding cleanly above the sheet */}
         {!isDesktop && snap !== 'full' && (
-          <button
-            type="button"
+          <MobileScanButton
             onClick={shuffle}
-            disabled={shuffling}
-            aria-label="Play a random station"
-            style={{ bottom: sheetHeight + 16, transition: 'bottom 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s ease' }}
-            className="absolute right-4 z-20 flex size-14 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-fg shadow-[var(--c-shadow-accent)] transition-transform hover:opacity-95 active:scale-95 disabled:opacity-60"
-          >
-            <Icon name="scan" size={25} className={shuffling ? 'animate-spin' : undefined} />
-          </button>
+            shuffling={shuffling}
+            style={{ bottom: sheetHeight + 14, transition: 'bottom 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.12s ease' }}
+          />
         )}
 
-        {/* Desktop Floating Glass Station Console vs Mobile Draggable Sheet */}
+        {/* Desktop Flush Docked Station Ledger vs Mobile Draggable Sheet */}
         {isDesktop ? (
           <aside
             aria-hidden={zenMode}
-            style={{ bottom: station ? 106 : 20 }}
             className={cn(
-              'glass-panel fixed right-5 top-[82px] z-20 w-[392px] overflow-hidden rounded-3xl transition-[transform,opacity,bottom] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] xl:w-[416px]',
-              zenMode && 'pointer-events-none translate-x-[calc(100%+32px)] opacity-0',
+              'absolute inset-y-0 right-0 z-20 w-[396px] overflow-hidden border-l border-border bg-surface transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+              zenMode && 'pointer-events-none translate-x-full opacity-0',
             )}
           >
             {list}

@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { centroidOf } from '../lib/centroids'
 import { cn } from '../lib/cn'
+import { formatCoords } from '../lib/sun'
 import type { ThemeMode } from '../theme'
 import { BrandMark } from './BrandMark'
 import { CountryTag } from './CountryTag'
 import { Icon } from './icons'
+import { ScanButton } from './ScanButton'
 
 type Props = {
   country: { code: string; name: string }
@@ -19,15 +21,15 @@ type Props = {
   menu: ReactNode
 }
 
-/** Precision longitude rule embedded at the bottom of the country frequency trigger. */
+/** Razor-sharp longitude indicator flush along the bottom edge of the destination cell. */
 function LongitudeBar({ code }: { code: string }) {
   const lon = centroidOf(code)?.[1]
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-border/40">
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-transparent">
       {lon !== undefined && (
         <span
-          className="absolute top-0 h-full w-6 -translate-x-1/2 rounded-full bg-accent"
-          style={{ left: `${((lon + 180) / 360) * 100}%`, transition: 'left 0.85s cubic-bezier(0.16, 1, 0.3, 1)' }}
+          className="absolute top-0 h-full w-6 -translate-x-1/2 bg-accent"
+          style={{ left: `${((lon + 180) / 360) * 100}%`, transition: 'left 0.75s cubic-bezier(0.16, 1, 0.3, 1)' }}
         />
       )}
     </span>
@@ -35,53 +37,61 @@ function LongitudeBar({ code }: { code: string }) {
 }
 
 export function Header({ country, isPlaying, theme, onToggleTheme, zenMode, onToggleZen, onOpenPicker, onShuffle, shuffling, menu }: Props) {
+  const centroid = centroidOf(country.code)
+  const coords = centroid ? formatCoords(centroid) : null
+
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2.5 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+10px)] md:px-5 md:pt-4">
-      {/* Left: Brand & Global Country Command Pill */}
-      <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
-        <div className="glass-dock flex h-12 shrink-0 items-center gap-2.5 rounded-2xl px-2.5 md:h-[52px] md:px-3.5">
-          <BrandMark className="size-8 md:size-9" active={isPlaying} />
+    <header className="fixed inset-x-0 top-0 z-30 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
+      <div className="flex h-14 items-stretch divide-x divide-border">
+        {/* Cell 1: Brand & Carrier Telemetry */}
+        <div className="flex shrink-0 items-center gap-2.5 px-3 md:px-4">
+          <BrandMark className="size-8" active={isPlaying} />
           <div className="hidden flex-col leading-none md:flex">
-            <span className="font-serif text-[1.15rem] font-semibold tracking-tight text-foreground">Rxdio</span>
-            <span className="mt-0.5 flex items-center gap-1.5 font-mono text-[0.54rem] font-medium uppercase tracking-[0.18em] text-foreground-muted">
-              <span className={cn('size-1.5 rounded-full', isPlaying ? 'animate-lamp bg-accent' : 'bg-foreground-muted/50')} />
-              {isPlaying ? 'On air' : 'World band'}
+            <span className="font-serif text-[1.12rem] font-semibold tracking-tight text-foreground">Rxdio</span>
+            <span className="mt-1 flex items-center gap-1.5 font-mono text-[0.52rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+              <span className={cn('size-1.5', isPlaying ? 'animate-lamp bg-accent' : 'bg-foreground-muted/45')} />
+              {isPlaying ? 'TX · LIVE' : 'RX · STBY'}
             </span>
           </div>
         </div>
 
+        {/* Cell 2: Global Destination Selector */}
         <button
           type="button"
           onClick={onOpenPicker}
           aria-label={`Choose a country. Current: ${country.name}`}
-          className="glass-dock group relative flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-2xl px-3 text-left transition-[border-color,background-color] hover:border-foreground-muted/40 md:h-[52px] md:min-w-[260px] md:max-w-[340px] md:flex-initial md:px-3.5"
+          className="group relative flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-3 text-left transition-colors hover:bg-surface-raised md:max-w-[390px] md:px-4"
         >
-          <CountryTag code={country.code} className="group-hover:border-accent/50 group-hover:text-accent" />
-          <span className="min-w-0 flex-1 truncate font-sans text-[0.95rem] font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent">
+          <CountryTag code={country.code} className="group-hover:border-accent group-hover:text-accent" />
+          <span className="min-w-0 flex-1 truncate font-sans text-[0.92rem] font-semibold tracking-tight text-foreground transition-colors group-hover:text-accent">
             {country.name}
           </span>
-          <Icon name="search" size={15} className="shrink-0 text-foreground-muted transition-colors group-hover:text-foreground" />
-          <kbd className="hidden shrink-0 rounded-md border border-border bg-surface-muted/80 px-1.5 py-0.5 font-mono text-[0.58rem] font-medium text-foreground-muted md:inline-block">
+          {coords && (
+            <span className="hidden shrink-0 font-mono text-[0.58rem] tabular-nums tracking-[0.06em] text-foreground-muted lg:inline">
+              {coords}
+            </span>
+          )}
+          <Icon name="search" size={14} className="shrink-0 text-foreground-muted transition-colors group-hover:text-foreground" />
+          <kbd className="hidden shrink-0 rounded-[2px] border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[0.56rem] font-medium text-foreground-muted md:inline-block">
             ⌘K
           </kbd>
           <LongitudeBar code={country.code} />
         </button>
-      </div>
 
-      {/* Right: Scan CTA, Observatory Focus, Quick Theme & Menu */}
-      <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={onShuffle}
-          disabled={shuffling}
-          aria-label="Play a random station"
-          className="hidden h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent px-5 font-mono text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-accent-fg shadow-[var(--c-shadow-accent)] transition-[opacity,transform] hover:opacity-95 active:scale-95 disabled:opacity-60 md:flex"
-        >
-          <Icon name="scan" size={17} className={shuffling ? 'animate-spin' : undefined} />
-          {shuffling ? 'Scanning' : 'Scan'}
-        </button>
+        {/* Cell 3: Architectural Negative Space / Band Identifier */}
+        <div className="hidden flex-1 items-center justify-end px-4 md:flex">
+          <span className="hidden font-mono text-[0.55rem] font-medium uppercase tracking-[0.22em] text-foreground-muted/70 xl:inline">
+            SW-01 · WORLD BAND ATLAS
+          </span>
+        </div>
 
-        <div className="glass-dock flex h-12 items-center gap-0.5 rounded-2xl p-1 md:h-[52px]">
+        {/* Cell 4: Machined Hardware Scan Key (desktop) */}
+        <div className="hidden shrink-0 items-center px-3 md:flex">
+          <ScanButton onClick={onShuffle} shuffling={shuffling} />
+        </div>
+
+        {/* Cell 5: Instrument Toggles & App Menu */}
+        <div className="flex shrink-0 items-stretch divide-x divide-border">
           <button
             type="button"
             onClick={onToggleZen}
@@ -89,24 +99,25 @@ export function Header({ country, isPlaying, theme, onToggleTheme, zenMode, onTo
             aria-pressed={zenMode}
             title={zenMode ? 'Show station panel (F)' : 'Observatory mode (F)'}
             className={cn(
-              'hidden size-10 cursor-pointer items-center justify-center rounded-xl transition-colors md:flex',
-              zenMode ? 'bg-selected text-accent' : 'text-foreground-muted hover:bg-surface-muted hover:text-foreground',
+              'relative hidden w-14 cursor-pointer items-center justify-center transition-colors md:flex',
+              zenMode ? 'bg-selected text-accent' : 'text-foreground-muted hover:bg-surface-raised hover:text-foreground',
             )}
           >
-            <Icon name={zenMode ? 'panelRight' : 'panelFull'} size={18} />
+            {zenMode && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-accent" />}
+            <Icon name={zenMode ? 'panelRight' : 'panelFull'} size={17} />
           </button>
 
           <button
             type="button"
             onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to Daylight theme' : 'Switch to Nocturne theme'}
-            title={theme === 'dark' ? 'Switch to Daylight' : 'Switch to Nocturne'}
-            className="hidden size-10 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground md:flex"
+            aria-label={theme === 'dark' ? 'Switch to Archive theme' : 'Switch to Monolith theme'}
+            title={theme === 'dark' ? 'Switch to Archive (light)' : 'Switch to Monolith (dark)'}
+            className="hidden w-14 cursor-pointer items-center justify-center text-foreground-muted transition-colors hover:bg-surface-raised hover:text-foreground md:flex"
           >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
           </button>
 
-          {menu}
+          <div className="flex w-14 items-stretch justify-center">{menu}</div>
         </div>
       </div>
     </header>

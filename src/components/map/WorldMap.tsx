@@ -116,9 +116,9 @@ function getStaticLandSheet(theme: ThemeMode): HTMLCanvasElement {
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, SHEET_W, SHEET_H)
 
-  // 2. Crisp graticule, equator & dashed tropics
+  // 2. Crisp graticule, equator, dashed tropics & architectural intersection ticks
   ctx.strokeStyle = look.graticule
-  ctx.lineWidth = 1.6
+  ctx.lineWidth = 1.5
   ctx.beginPath()
   for (const lon of GRATICULE_LONS) {
     const x = ((lon + 180) / 360) * SHEET_W
@@ -135,7 +135,7 @@ function getStaticLandSheet(theme: ThemeMode): HTMLCanvasElement {
 
   const eqY = project(0, 0)[1] * SHEET_W
   ctx.strokeStyle = look.equator
-  ctx.lineWidth = 2
+  ctx.lineWidth = 1.9
   ctx.beginPath()
   ctx.moveTo(0, eqY)
   ctx.lineTo(SHEET_W, eqY)
@@ -143,8 +143,8 @@ function getStaticLandSheet(theme: ThemeMode): HTMLCanvasElement {
 
   ctx.save()
   ctx.strokeStyle = look.graticule
-  ctx.lineWidth = 1.6
-  ctx.setLineDash([12, 16])
+  ctx.lineWidth = 1.4
+  ctx.setLineDash([10, 16])
   ctx.beginPath()
   for (const lat of TROPIC_LATS) {
     const y = project(lat, 0)[1] * SHEET_W
@@ -154,23 +154,60 @@ function getStaticLandSheet(theme: ThemeMode): HTMLCanvasElement {
   ctx.stroke()
   ctx.restore()
 
-  // 3. Four neighbour-safe landmass shades + razor-crisp coastlines & borders
+  // Precision crosshair registration marks at 30-deg grid intersections
+  ctx.strokeStyle = look.labelMuted
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  for (const lon of GRATICULE_LONS) {
+    const x = ((lon + 180) / 360) * SHEET_W
+    for (const lat of GRATICULE_LATS) {
+      const y = project(lat, 0)[1] * SHEET_W
+      ctx.moveTo(x - 7, y)
+      ctx.lineTo(x + 7, y)
+      ctx.moveTo(x, y - 7)
+      ctx.lineTo(x, y + 7)
+    }
+  }
+  ctx.stroke()
+
+  // 3. Four neighbour-safe architectural landmass shades + razor-crisp coastlines & borders
   for (let tIdx = 0; tIdx < 4; tIdx++) {
     ctx.fillStyle = look.tones[tIdx]
     ctx.fill(TONE_BATCHES[tIdx])
   }
   ctx.strokeStyle = look.coast
-  ctx.globalAlpha = theme === 'dark' ? 0.78 : 0.88
-  ctx.lineWidth = 2.1
+  ctx.globalAlpha = theme === 'dark' ? 0.82 : 0.9
+  ctx.lineWidth = 2
   ctx.lineJoin = 'bevel'
   ctx.stroke(ALL_BORDERS)
   ctx.globalAlpha = 1
 
+  // 3b. Etched Swiss cartographic coordinate labels (baked once into static sheet — zero runtime cost)
+  ctx.save()
+  ctx.fillStyle = look.labelMuted
+  ctx.font = '500 20px "IBM Plex Mono", ui-monospace, Menlo, monospace'
+  ctx.textBaseline = 'bottom'
+  for (const lat of GRATICULE_LATS) {
+    const y = project(lat, 0)[1] * SHEET_W - 8
+    const tag = lat === 0 ? '00° EQ' : `${Math.abs(lat)}°${lat > 0 ? 'N' : 'S'}`
+    for (const anchorLon of [-150, 30]) {
+      const x = ((anchorLon + 180) / 360) * SHEET_W + 10
+      ctx.fillText(tag, x, y)
+    }
+  }
+  for (const lon of [-120, -60, 0, 60, 120]) {
+    const x = ((lon + 180) / 360) * SHEET_W + 10
+    const tag = lon === 0 ? '000°' : `${Math.abs(lon)}°${lon > 0 ? 'E' : 'W'}`
+    ctx.fillText(tag, x, eqY - 8)
+  }
+  ctx.restore()
+
   // 4. Static ambient shortwave corridor tracks (wrapped cleanly across left/right edges)
   ctx.save()
   ctx.strokeStyle = look.ambientArc
-  ctx.globalAlpha = theme === 'dark' ? 0.22 : 0.2
-  ctx.lineWidth = 2.2
+  ctx.globalAlpha = theme === 'dark' ? 0.2 : 0.18
+  ctx.lineWidth = 1.8
+  ctx.setLineDash([8, 12])
   for (const arc of AMBIENT_ARCS) {
     for (const tileShift of [-1, 0, 1]) {
       ctx.beginPath()
@@ -234,57 +271,58 @@ function paintCompositeWorldSheet(
     })
     ctx.save()
     ctx.strokeStyle = look.twilight
-    ctx.globalAlpha = theme === 'dark' ? 0.22 : 0.16
-    ctx.lineWidth = 18
+    ctx.globalAlpha = theme === 'dark' ? 0.08 : 0.07
+    ctx.lineWidth = 10
     ctx.stroke()
-    ctx.globalAlpha = theme === 'dark' ? 0.85 : 0.75
-    ctx.lineWidth = 3.2
+    ctx.globalAlpha = theme === 'dark' ? 0.65 : 0.6
+    ctx.lineWidth = 2.2
+    ctx.setLineDash([14, 10])
     ctx.stroke()
     ctx.restore()
   }
 
-  // Subsolar sun reticle
+  // Subsolar astronomical crosshair reticle (zero blurry glow)
   const [sunX, sunY] = project(sunPt[0], sunPt[1])
   const sSunX = sunX * SHEET_W
   const sSunY = sunY * SHEET_W
   ctx.save()
   ctx.strokeStyle = look.sunColor
   ctx.fillStyle = look.sunColor
-  ctx.globalAlpha = 0.24
+  ctx.globalAlpha = 0.72
+  ctx.lineWidth = 2.2
   ctx.beginPath()
-  ctx.arc(sSunX, sSunY, 28, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.globalAlpha = 0.9
-  ctx.lineWidth = 2.6
-  ctx.beginPath()
-  ctx.arc(sSunX, sSunY, 13, 0, Math.PI * 2)
+  ctx.arc(sSunX, sSunY, 15, 0, Math.PI * 2)
+  ctx.moveTo(sSunX - 24, sSunY)
+  ctx.lineTo(sSunX - 10, sSunY)
+  ctx.moveTo(sSunX + 10, sSunY)
+  ctx.lineTo(sSunX + 24, sSunY)
+  ctx.moveTo(sSunX, sSunY - 24)
+  ctx.lineTo(sSunX, sSunY - 10)
+  ctx.moveTo(sSunX, sSunY + 10)
+  ctx.lineTo(sSunX, sSunY + 24)
   ctx.stroke()
-  ctx.beginPath()
-  ctx.arc(sSunX, sSunY, 5, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.fillRect(sSunX - 3, sSunY - 3, 6, 6)
   ctx.restore()
 
-  // Live broadcast constellation nodes (baked once per minute — zero per-frame arc() loops!)
+  // Architectural broadcast nodes: crisp square markers + wireframe registration frames on major hubs
   const [sunNx, sunNy, sunNz] = latLonToXYZ(sunPt[0], sunPt[1], 1)
+  ctx.lineWidth = 1.6
   for (const node of nodes) {
     const sx = node.x * SHEET_W
     const sy = node.y * SHEET_W
     const isNight = node.nx * sunNx + node.ny * sunNy + node.nz * sunNz < -0.06
-    const r = 3.4 + node.weight * 5.2
+    const half = 2.6 + node.weight * 3.6
     const col = isNight ? look.nodeNight : look.nodeDay
 
-    if (node.weight > 0.5 || isNight) {
-      ctx.fillStyle = col
-      ctx.globalAlpha = theme === 'dark' ? (isNight ? 0.25 : 0.16) : 0.15
-      ctx.beginPath()
-      ctx.arc(sx, sy, r * 2.5, 0, Math.PI * 2)
-      ctx.fill()
+    if (node.weight > 0.56) {
+      const box = half + 6
+      ctx.strokeStyle = col
+      ctx.globalAlpha = theme === 'dark' ? (isNight ? 0.34 : 0.22) : 0.28
+      ctx.strokeRect(sx - box, sy - box, box * 2, box * 2)
     }
     ctx.fillStyle = col
-    ctx.globalAlpha = isNight ? 0.92 : 0.74
-    ctx.beginPath()
-    ctx.arc(sx, sy, r, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.globalAlpha = isNight ? 0.92 : 0.72
+    ctx.fillRect(sx - half, sy - half, half * 2, half * 2)
   }
   ctx.globalAlpha = 1
 }
@@ -384,7 +422,7 @@ export default function WorldMap({
   const minZoomFor = useCallback((w: number, h: number, rInset: number, bInset: number) => {
     const visW = Math.max(w - rInset, 280)
     const visH = Math.max(h - bInset, 220)
-    return Math.max(visW * 0.92, (visH / MAP_HEIGHT) * 0.96, 620)
+    return Math.max(visW * 0.96, (visH / MAP_HEIGHT) * 1.03, 640)
   }, [])
 
   const clampCy = useCallback((cy: number, zoom: number, visH: number) => {
@@ -444,7 +482,7 @@ export default function WorldMap({
     const { w, h } = sizeRef.current
     const minZ = minZoomFor(w, h, propsRef.current.rightInset, propsRef.current.bottomInset)
     const factor = zoomCommand.delta < 0 ? 1.42 : 1 / 1.42
-    c.targetZoom = Math.max(minZ * 0.9, Math.min(minZ * 8.5, (c.flying ? c.targetZoom : c.zoom) * factor))
+    c.targetZoom = Math.max(minZ, Math.min(minZ * 8.5, (c.flying ? c.targetZoom : c.zoom) * factor))
     if (!c.flying) {
       c.targetCx = c.cx
       c.targetCy = clampCy(c.cy, c.targetZoom, Math.max(h - propsRef.current.bottomInset, 220))
@@ -474,9 +512,12 @@ export default function WorldMap({
         cam.current.targetZoom = startZ
         cam.current.cy = clampCy(cam.current.cy, startZ, Math.max(rect.height - propsRef.current.bottomInset, 220))
         cam.current.targetCy = cam.current.cy
-      } else if (cam.current.zoom < minZ * 0.9) {
-        cam.current.zoom = minZ * 0.9
-        cam.current.targetZoom = Math.max(cam.current.targetZoom, minZ * 0.9)
+      } else if (cam.current.zoom < minZ) {
+        const visH = Math.max(rect.height - propsRef.current.bottomInset, 220)
+        cam.current.zoom = minZ
+        cam.current.targetZoom = Math.max(cam.current.targetZoom, minZ)
+        cam.current.cy = clampCy(cam.current.cy, minZ, visH)
+        cam.current.targetCy = clampCy(cam.current.targetCy, cam.current.targetZoom, visH)
       }
     }
 
@@ -560,6 +601,10 @@ export default function WorldMap({
         }
       }
 
+      if (c.viewBottom === 0 && !c.flying) {
+        c.cy = clampCy(c.cy, c.zoom, h)
+      }
+
       const scale = c.zoom
       const normCx = wrapX(c.cx)
       const worldXToScreen = (wx: number) => vcx + (wx - normCx) * scale
@@ -622,9 +667,11 @@ export default function WorldMap({
         }
       }
 
-      // 3. Lightweight animated signal pulses gliding along ambient shortwave corridors
+      // 3. Lightweight square signal packets gliding along ambient shortwave corridors
       const tSec = rm ? 3.5 : now * 0.001
       ctx.fillStyle = look.ambientArc
+      ctx.strokeStyle = look.ambientArc
+      ctx.lineWidth = 1
       for (const arc of AMBIENT_ARCS) {
         const u = (tSec * arc.speed + arc.phase) % 1
         const f = u * (arc.pts.length - 1)
@@ -638,14 +685,10 @@ export default function WorldMap({
           const sx = worldXToScreen(px + tile)
           const sy = worldYToScreen(py)
           if (sx > -16 && sx < w + 16 && sy > -16 && sy < h + 16) {
-            ctx.globalAlpha = pulseAlpha * 0.28
-            ctx.beginPath()
-            ctx.arc(sx, sy, 6.5, 0, Math.PI * 2)
-            ctx.fill()
-            ctx.globalAlpha = pulseAlpha * 0.95
-            ctx.beginPath()
-            ctx.arc(sx, sy, 2.3, 0, Math.PI * 2)
-            ctx.fill()
+            ctx.globalAlpha = pulseAlpha * 0.35
+            ctx.strokeRect(sx - 4.5, sy - 4.5, 9, 9)
+            ctx.globalAlpha = pulseAlpha * 0.9
+            ctx.fillRect(sx - 1.75, sy - 1.75, 3.5, 3.5)
           }
         }
       }
@@ -674,28 +717,26 @@ export default function WorldMap({
             }
             ctx.strokeStyle = look.signalArc
             ctx.globalAlpha = fade * 0.95
-            ctx.lineWidth = 2
-            ctx.setLineDash([6, 4])
+            ctx.lineWidth = 1.75
+            ctx.setLineDash([5, 4])
             ctx.stroke()
             ctx.setLineDash([])
 
             const hx = worldXToScreen(head[0] + tile)
             const hy = worldYToScreen(head[1])
+            ctx.strokeStyle = look.signalArc
+            ctx.globalAlpha = fade * 0.6
+            ctx.lineWidth = 1.25
+            ctx.strokeRect(hx - 6, hy - 6, 12, 12)
             ctx.fillStyle = look.signalArc
-            ctx.globalAlpha = fade * 0.35
-            ctx.beginPath()
-            ctx.arc(hx, hy, 10, 0, Math.PI * 2)
-            ctx.fill()
             ctx.globalAlpha = fade
-            ctx.beginPath()
-            ctx.arc(hx, hy, 3.8, 0, Math.PI * 2)
-            ctx.fill()
+            ctx.fillRect(hx - 2.5, hy - 2.5, 5, 5)
           }
           ctx.restore()
         }
       }
 
-      // 5. Playing station pulsing radio ripples & floating DOM beacon tag
+      // 5. Playing station precision crosshair reticle, telemetry rings & floating DOM beacon tag
       let beaconVisible = false
       let beaconX = 0
       let beaconY = 0
@@ -719,10 +760,10 @@ export default function WorldMap({
           if (curPlaying.isPlaying && !rm) {
             for (let rIdx = 0; rIdx < 3; rIdx++) {
               const phase = (tSec * 0.42 + rIdx / 3) % 1
-              const rad = 8 + phase * 58
+              const rad = 9 + phase * 52
               ctx.strokeStyle = look.beacon
-              ctx.globalAlpha = (1 - phase) ** 1.4 * 0.78
-              ctx.lineWidth = 1.6
+              ctx.globalAlpha = (1 - phase) ** 1.45 * 0.72
+              ctx.lineWidth = 1.25
               ctx.beginPath()
               ctx.arc(sx, sy, rad, 0, Math.PI * 2)
               ctx.stroke()
@@ -730,20 +771,28 @@ export default function WorldMap({
           } else {
             ctx.strokeStyle = look.beacon
             ctx.globalAlpha = 0.75
-            ctx.lineWidth = 1.5
-            ctx.beginPath()
-            ctx.arc(sx, sy, 14, 0, Math.PI * 2)
-            ctx.stroke()
+            ctx.lineWidth = 1.3
+            ctx.strokeRect(sx - 9, sy - 9, 18, 18)
           }
+          // Precision 4-arm targeting reticle + square signal diode
+          ctx.strokeStyle = look.selectedOutline
+          ctx.globalAlpha = 0.9
+          ctx.lineWidth = 1.4
+          ctx.beginPath()
+          ctx.moveTo(sx - 13, sy)
+          ctx.lineTo(sx - 6, sy)
+          ctx.moveTo(sx + 6, sy)
+          ctx.lineTo(sx + 13, sy)
+          ctx.moveTo(sx, sy - 13)
+          ctx.lineTo(sx, sy - 6)
+          ctx.moveTo(sx, sy + 6)
+          ctx.lineTo(sx, sy + 13)
+          ctx.stroke()
           ctx.fillStyle = look.selectedOutline
           ctx.globalAlpha = 1
-          ctx.beginPath()
-          ctx.arc(sx, sy, 5, 0, Math.PI * 2)
-          ctx.fill()
+          ctx.fillRect(sx - 4, sy - 4, 8, 8)
           ctx.fillStyle = look.beacon
-          ctx.beginPath()
-          ctx.arc(sx, sy, 3.2, 0, Math.PI * 2)
-          ctx.fill()
+          ctx.fillRect(sx - 2.5, sy - 2.5, 5, 5)
           ctx.restore()
         }
       }
@@ -846,7 +895,7 @@ export default function WorldMap({
             const visW = Math.max(w - c.viewRight, 240)
             const visH = Math.max(h - c.viewBottom, 200)
             const minZ = minZoomFor(w, h, c.viewRight, c.viewBottom)
-            const nextZ = Math.max(minZ * 0.9, Math.min(minZ * 8.5, c.zoom * factor))
+            const nextZ = Math.max(minZ, Math.min(minZ * 8.5, c.zoom * factor))
             const wx = wrapX(c.cx) + (mx - visW * 0.5) / c.zoom
             const wy = c.cy + (my - visH * 0.5) / c.zoom
             c.zoom = nextZ
@@ -938,7 +987,7 @@ export default function WorldMap({
     const delta = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaY
     const zoomFactor = Math.exp(-delta * (e.ctrlKey ? 0.01 : 0.0024))
     const baseZoom = c.zoomEasing ? c.targetZoom : c.zoom
-    c.targetZoom = Math.max(minZ * 0.9, Math.min(minZ * 8.5, baseZoom * zoomFactor))
+    c.targetZoom = Math.max(minZ, Math.min(minZ * 8.5, baseZoom * zoomFactor))
     c.zoomAnchorSx = mx
     c.zoomAnchorSy = my
     c.zoomEasing = true
@@ -969,7 +1018,7 @@ export default function WorldMap({
         className="block size-full cursor-grab touch-none active:cursor-grabbing"
       />
 
-      {/* Playing station floating beacon pill */}
+      {/* Playing station architectural beacon callout */}
       {playing && (
         <div
           ref={beaconRef}
@@ -978,34 +1027,34 @@ export default function WorldMap({
           style={{ opacity: 0 }}
         >
           <div className="flex flex-col items-center" style={{ transform: 'translate(-50%, calc(-100% - 10px))' }}>
-            <div className="flex max-w-[230px] items-center gap-2 whitespace-nowrap rounded-xl border border-border bg-surface-raised/95 px-3 py-1.5 shadow-dropdown">
+            <div className="flex max-w-[236px] items-center gap-2 whitespace-nowrap rounded-[2px] border border-border border-l-[3px] border-l-accent bg-surface-raised px-2.5 py-1.5 shadow-dropdown">
               <EqBars playing={playing.isPlaying} />
-              <span className="truncate font-sans text-[0.78rem] font-semibold leading-tight text-foreground">{playing.name}</span>
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[0.55rem] font-semibold uppercase tracking-[0.14em] text-accent">
+              <span className="truncate font-sans text-[0.76rem] font-semibold leading-tight text-foreground">{playing.name}</span>
+              <span className="border-l border-border pl-2 font-mono text-[0.55rem] font-semibold uppercase tracking-[0.14em] text-accent">
                 {playing.code}
               </span>
             </div>
-            <span className="h-3 w-[1.5px] bg-accent/90" />
+            <span className="h-3 w-px bg-accent" />
           </div>
         </div>
       )}
 
-      {/* Hover country telemetry tooltip */}
+      {/* Hover country architectural telemetry card */}
       <div ref={tipRef} className="pointer-events-none absolute left-0 top-0 z-20" aria-hidden="true">
         {hoverCode && (
-          <div className="flex items-center gap-3 whitespace-nowrap rounded-xl border border-border bg-surface-raised/95 px-3.5 py-2.5 shadow-dropdown animate-fade-in">
+          <div className="flex items-center gap-3 whitespace-nowrap rounded-[2px] border border-border bg-surface-raised px-3 py-2 shadow-dropdown animate-fade-in">
             <CountryTag code={hoverCode} />
             <div className="min-w-0">
-              <span className="block font-serif text-[0.98rem] font-semibold leading-tight text-foreground">
+              <span className="block font-serif text-[0.96rem] font-semibold leading-tight text-foreground">
                 {countryName(hoverCode, hovered?.name)}
               </span>
-              <div className="mt-0.5 flex items-center gap-2 font-mono text-[0.58rem] uppercase tracking-[0.14em] text-foreground-muted">
+              <div className="mt-0.5 flex items-center gap-2 font-mono text-[0.56rem] uppercase tracking-[0.14em] text-foreground-muted">
                 {hovered && <span>{hovered.stationcount} stations</span>}
                 {hoverPhase && hoverTime && (
                   <>
                     <span>·</span>
                     <span className="inline-flex items-center gap-1">
-                      <Icon name={hoverPhase === 'day' ? 'sun' : hoverPhase === 'twilight' ? 'twilight' : 'moon'} size={11} className="text-accent" />
+                      <Icon name={hoverPhase === 'day' ? 'sun' : hoverPhase === 'twilight' ? 'twilight' : 'moon'} size={10} className="text-accent" />
                       {hoverTime}
                     </span>
                   </>

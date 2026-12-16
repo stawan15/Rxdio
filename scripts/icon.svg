@@ -1,15 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#07080c"/>
-  <circle cx="256" cy="256" r="196" fill="none" stroke="#f5f2eb" stroke-opacity="0.14" stroke-width="2.5"/>
-  <circle cx="256" cy="256" r="160" fill="none" stroke="#f5f2eb" stroke-opacity="0.28" stroke-width="3"/>
-  <path d="M 103.8 206.6 A 160 160 0 0 1 206.6 103.8" fill="none" stroke="#ff7a33" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="256" cy="96" r="5" fill="#f5f2eb" fill-opacity="0.85"/>
-  <circle cx="416" cy="256" r="5" fill="#f5f2eb" fill-opacity="0.85"/>
-  <circle cx="256" cy="416" r="5" fill="#f5f2eb" fill-opacity="0.85"/>
-  <circle cx="96" cy="256" r="5" fill="#f5f2eb" fill-opacity="0.85"/>
-  <line x1="256" y1="256" x2="352" y2="160" stroke="#ff7a33" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="352" cy="160" r="11" fill="#ff7a33"/>
-  <circle cx="143" cy="143" r="12" fill="#ff7a33"/>
-  <circle cx="256" cy="256" r="128" fill="#07080c" stroke="#f5f2eb" stroke-opacity="0.12" stroke-width="2"/>
-  <text x="252" y="310" font-family="Georgia, 'Times New Roman', serif" font-size="152" font-weight="700" letter-spacing="-6" text-anchor="middle" fill="#f5f2eb">Rx</text>
+  <rect width="512" height="512" fill="#0c0c0d"/>
+  <rect x="44" y="44" width="424" height="424" fill="none" stroke="#f2f2ef" stroke-opacity="0.2" stroke-width="3"/>
+  <line x1="44" y1="256" x2="88" y2="256" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <line x1="424" y1="256" x2="468" y2="256" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <line x1="256" y1="44" x2="256" y2="88" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <line x1="256" y1="424" x2="256" y2="468" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <rect x="396" y="76" width="36" height="36" fill="#ff4d42"/>
+  <text x="256" y="316" font-family="Georgia, 'Times New Roman', serif" font-size="184" font-weight="700" letter-spacing="-8" text-anchor="middle" fill="#f2f2ef">Rx</text>
 </svg>

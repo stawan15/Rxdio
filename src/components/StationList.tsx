@@ -112,12 +112,12 @@ export function StationList(props: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Editorial Country Masthead */}
-      <div className="shrink-0 px-5 pb-3.5 pt-3 md:px-6 md:pt-5">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[0.58rem] font-medium uppercase tracking-[0.15em] text-foreground-muted">
+      <div className="shrink-0 border-b border-border px-5 pb-4 pt-3 md:pt-5">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[0.56rem] font-medium uppercase tracking-[0.16em] text-foreground-muted">
           <CountryTag code={country.code} />
           {solarPhase && localTime && (
-            <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-surface-muted/60 px-1.5 py-0.5 text-foreground">
-              <Icon name={solarPhase === 'day' ? 'sun' : solarPhase === 'twilight' ? 'twilight' : 'moon'} size={11} className="text-accent" />
+            <span className="inline-flex items-center gap-1 rounded-[2px] border border-border bg-surface-muted px-1.5 py-0.5 text-foreground">
+              <Icon name={solarPhase === 'day' ? 'sun' : solarPhase === 'twilight' ? 'twilight' : 'moon'} size={10} className="text-accent" />
               <span>{localTime}</span>
               <span className="text-foreground-muted">{solarPhase}</span>
             </span>
@@ -126,18 +126,18 @@ export function StationList(props: Props) {
         </div>
 
         <div className="mt-2.5 flex items-baseline justify-between gap-3">
-          <h1 className="min-w-0 truncate font-serif text-[1.95rem] font-semibold leading-[1.02] tracking-[-0.02em] text-foreground md:text-[2.3rem]">
+          <h1 className="min-w-0 truncate font-serif text-[1.9rem] font-semibold leading-[1.02] tracking-[-0.02em] text-foreground md:text-[2.15rem]">
             {country.name}
           </h1>
-          <span className="shrink-0 font-mono text-[0.6rem] font-medium uppercase tracking-[0.14em] text-foreground-muted tabular-nums">
-            {loading ? 'Tuning…' : status === 'error' ? 'Offline' : `${visible.length} live`}
+          <span className="shrink-0 font-mono text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-foreground-muted tabular-nums">
+            {loading ? 'TUNING' : status === 'error' ? 'OFFLINE' : `${visible.length} CH`}
           </span>
         </div>
       </div>
 
       {/* Precision Tab Bar */}
-      <div className="flex shrink-0 items-center border-b border-border/70 pr-2 md:pr-3">
-        <div className="scrollbar-hide flex min-w-0 flex-1 items-center gap-5 overflow-x-auto px-5 md:px-6" role="tablist">
+      <div className="flex shrink-0 items-center border-b border-border pr-2">
+        <div className="scrollbar-hide flex min-w-0 flex-1 items-center gap-5 overflow-x-auto px-5" role="tablist">
           {tabs.map(t => (
             <button
               key={t.id}
@@ -146,17 +146,17 @@ export function StationList(props: Props) {
               aria-selected={tab === t.id}
               onClick={() => { setTab(t.id); setFilter(''); setSelectedTag(null); onTabChange?.() }}
               className={cn(
-                'relative flex h-11 shrink-0 cursor-pointer items-center gap-1.5 font-mono text-[0.63rem] font-semibold uppercase tracking-[0.13em] transition-colors',
+                'relative flex h-11 shrink-0 cursor-pointer items-center gap-1.5 font-mono text-[0.61rem] font-semibold uppercase tracking-[0.14em] transition-colors',
                 tab === t.id ? 'text-foreground' : 'text-foreground-muted hover:text-foreground',
               )}
             >
               {t.label}
               {t.count > 0 && (
-                <span className={cn('rounded px-1 py-0.5 text-[0.54rem] leading-none tabular-nums', tab === t.id ? 'bg-selected text-accent' : 'bg-surface-muted/80 text-foreground-muted')}>
+                <span className={cn('rounded-[2px] px-1 py-0.5 text-[0.52rem] leading-none tabular-nums', tab === t.id ? 'bg-selected text-accent' : 'bg-surface-muted text-foreground-muted')}>
                   {t.count}
                 </span>
               )}
-              {tab === t.id && <span aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-[2px] rounded-full bg-accent" />}
+              {tab === t.id && <span aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-accent" />}
             </button>
           ))}
         </div>
@@ -166,37 +166,37 @@ export function StationList(props: Props) {
             onClick={onManagePlaylists}
             aria-label="Playlists"
             title="Manage playlists"
-            className="ml-1 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            className="ml-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground"
           >
-            <Icon name="plus" size={16} />
+            <Icon name="plus" size={15} />
           </button>
         )}
       </div>
 
-      {/* Filter Input & Instant Genre Chips */}
+      {/* Recessed Filter Input & Crisp Architectural Genre Tags */}
       {source.length >= FILTER_MIN && (
-        <div className="shrink-0 space-y-2 px-5 pb-2 pt-3 md:px-6">
-          <label className="flex h-10 items-center gap-2.5 rounded-xl border border-border/80 bg-surface-muted/60 px-3 transition-colors focus-within:border-accent focus-within:bg-surface-raised">
-            <Icon name="search" size={14} className="shrink-0 text-foreground-muted" />
+        <div className="shrink-0 space-y-2 border-b border-border px-5 py-3">
+          <label className="flex h-9 items-center gap-2.5 rounded-[2px] border border-border bg-surface-raised px-3 transition-colors focus-within:border-accent">
+            <Icon name="search" size={13} className="shrink-0 text-foreground-muted" />
             <input
               type="search"
               value={filter}
               onChange={e => setFilter(e.target.value)}
               placeholder="Filter stations or genres…"
               aria-label="Filter stations"
-              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-foreground-muted/70 md:text-[0.84rem]"
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-foreground-muted/70 md:text-[0.82rem]"
             />
           </label>
           {topTags.length > 0 && (
-            <div className="scrollbar-hide mask-fade-r flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6">
+            <div className="scrollbar-hide mask-fade-r flex items-center gap-1 overflow-x-auto pr-6">
               <button
                 type="button"
                 onClick={() => setSelectedTag(null)}
                 className={cn(
-                  'h-7 shrink-0 cursor-pointer rounded-full px-2.5 font-mono text-[0.58rem] font-semibold uppercase tracking-[0.1em] transition-colors',
+                  'h-6 shrink-0 cursor-pointer rounded-[2px] px-2 font-mono text-[0.55rem] font-semibold uppercase tracking-[0.12em] transition-colors',
                   activeTag === null
                     ? 'bg-foreground text-surface'
-                    : 'border border-border/80 bg-surface-muted/50 text-foreground-muted hover:text-foreground',
+                    : 'border border-border bg-surface-raised text-foreground-muted hover:text-foreground',
                 )}
               >
                 All
@@ -207,10 +207,10 @@ export function StationList(props: Props) {
                   type="button"
                   onClick={() => setSelectedTag(prev => (prev === tag ? null : tag))}
                   className={cn(
-                    'h-7 shrink-0 cursor-pointer rounded-full px-2.5 font-mono text-[0.58rem] font-semibold uppercase tracking-[0.1em] transition-colors',
+                    'h-6 shrink-0 cursor-pointer rounded-[2px] px-2 font-mono text-[0.55rem] font-semibold uppercase tracking-[0.12em] transition-colors',
                     activeTag === tag
                       ? 'bg-accent text-accent-fg'
-                      : 'border border-border/80 bg-surface-muted/50 text-foreground-muted hover:border-foreground-muted/50 hover:text-foreground',
+                      : 'border border-border bg-surface-raised text-foreground-muted hover:border-foreground-muted hover:text-foreground',
                   )}
                 >
                   {tag}
@@ -221,14 +221,14 @@ export function StationList(props: Props) {
         </div>
       )}
 
-      {/* Station Catalogue */}
-      <ul className="scrollbar-hide min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pb-4 pt-2 md:px-3.5">
+      {/* Swiss Editorial Station Ledger */}
+      <ul className="scrollbar-hide min-h-0 flex-1 divide-y divide-border/70 overflow-y-auto overscroll-contain pb-4">
         {loading && SKELETON_KEYS.map(key => (
-          <li key={key} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
-            <div className="size-10 shrink-0 animate-pulse rounded-lg bg-surface-muted" />
+          <li key={key} className="flex items-center gap-3 px-5 py-3">
+            <div className="size-10 shrink-0 animate-pulse rounded-[2px] bg-surface-muted" />
             <div className="flex-1 space-y-2">
-              <div className="h-3 w-2/3 animate-pulse rounded bg-surface-muted" />
-              <div className="h-2.5 w-1/3 animate-pulse rounded bg-surface-muted" />
+              <div className="h-3 w-2/3 animate-pulse rounded-[2px] bg-surface-muted" />
+              <div className="h-2.5 w-1/3 animate-pulse rounded-[2px] bg-surface-muted" />
             </div>
           </li>
         ))}
@@ -236,8 +236,8 @@ export function StationList(props: Props) {
         {!loading && tab === 'all' && status === 'error' && (
           <li className="flex flex-col items-center gap-3 px-6 py-12 text-center text-sm text-foreground-muted">
             Couldn't reach the radio directory.
-            <button type="button" onClick={onRetry} className="flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-accent px-5 font-semibold text-accent-fg shadow-[var(--c-shadow-accent)] transition-opacity hover:opacity-90 active:scale-95">
-              <Icon name="retry" size={16} /> Try again
+            <button type="button" onClick={onRetry} className="flex h-10 cursor-pointer items-center gap-2 rounded-[2px] bg-foreground px-4 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-surface transition-colors hover:bg-accent hover:text-accent-fg active:translate-y-px">
+              <Icon name="retry" size={14} /> Try again
             </button>
           </li>
         )}
@@ -245,7 +245,7 @@ export function StationList(props: Props) {
         {!loading && tab === 'favs' && !signedIn && (
           <li className="flex flex-col items-center gap-3 px-6 py-12 text-center text-sm text-foreground-muted">
             Sign in to save your favorite stations across devices.
-            <button type="button" onClick={onRequestSignIn} className="h-11 cursor-pointer rounded-xl bg-accent px-5 font-semibold text-accent-fg shadow-[var(--c-shadow-accent)] transition-opacity hover:opacity-90 active:scale-95">
+            <button type="button" onClick={onRequestSignIn} className="h-10 cursor-pointer rounded-[2px] bg-foreground px-5 font-mono text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-surface transition-colors hover:bg-accent hover:text-accent-fg active:translate-y-px">
               Sign in
             </button>
           </li>
@@ -264,31 +264,31 @@ export function StationList(props: Props) {
             <li
               key={station.stationuuid}
               className={cn(
-                'group relative flex items-center rounded-xl transition-colors',
-                current ? 'bg-selected ring-1 ring-accent/35' : 'hover:bg-surface-muted/70',
+                'group relative flex items-center transition-colors',
+                current ? 'bg-selected' : 'hover:bg-surface-raised',
               )}
             >
-              {current && <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-accent" />}
+              {current && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-accent" />}
               <button
                 type="button"
                 onClick={() => onPlay(station, visible)}
-                className="flex min-h-[60px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-3 pr-1.5 text-left"
+                className="flex min-h-[60px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-5 pr-1.5 text-left"
               >
                 <StationArt
                   station={station}
                   theme={theme}
                   mono={!current}
                   className={cn(
-                    'size-10 transition-transform duration-200 group-hover:scale-[1.03] [&_img]:transition-[filter] group-hover:[&_img]:grayscale-0',
-                    current && 'border-accent/50',
+                    'size-10 [&_img]:transition-[filter] group-hover:[&_img]:grayscale-0',
+                    current && 'border-accent',
                   )}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block truncate font-sans text-[0.9rem] font-semibold leading-tight', current ? 'text-foreground' : 'text-foreground/95', station.lastcheckok === 0 && 'text-foreground-muted line-through')}>
+                  <span className={cn('block truncate font-sans text-[0.88rem] font-semibold leading-tight', current ? 'text-foreground' : 'text-foreground/95', station.lastcheckok === 0 && 'text-foreground-muted line-through')}>
                     {station.name}
                   </span>
-                  <span className="mt-1 flex items-center gap-1.5 truncate font-mono text-[0.58rem] uppercase tracking-[0.11em] text-foreground-muted">
-                    {current && playerState === 'playing' && <span className="text-accent">● ON AIR ·</span>}
+                  <span className="mt-1 flex items-center gap-1.5 truncate font-mono text-[0.56rem] uppercase tracking-[0.11em] text-foreground-muted">
+                    {current && playerState === 'playing' && <span className="font-semibold text-accent">ON AIR ·</span>}
                     <span className="truncate">{meta}</span>
                   </span>
                 </span>
@@ -302,11 +302,11 @@ export function StationList(props: Props) {
                 aria-label={isFavorite ? `Remove ${station.name} from saved` : `Save ${station.name}`}
                 aria-pressed={isFavorite}
                 className={cn(
-                  'mr-1 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-[color,transform,background-color] hover:bg-surface-raised/80 active:scale-90',
-                  isFavorite ? 'text-heart' : 'text-foreground-muted/75 hover:text-foreground',
+                  'mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px] transition-colors hover:bg-surface-muted',
+                  isFavorite ? 'text-heart' : 'text-foreground-muted/70 hover:text-foreground',
                 )}
               >
-                <Icon name="heart" size={17} filled={isFavorite} />
+                <Icon name="heart" size={16} filled={isFavorite} />
               </button>
             </li>
           )

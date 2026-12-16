@@ -7,7 +7,7 @@ type Props = { station: RadioStation; theme: ThemeMode; className?: string; mono
 
 const usable = (favicon?: string) => (favicon?.startsWith('https://') ? favicon : null)
 
-/** Framed station emblem; falls back to an offline-safe serif letterplate when missing, http-only, or broken. */
+/** Architectural square station emblem; falls back to an offline-safe serif letterplate. */
 export function StationArt({ station, theme, className, mono = false }: Props) {
   const [failed, setFailed] = useState<string | null>(null)
   const src = usable(station.favicon)
@@ -15,7 +15,7 @@ export function StationArt({ station, theme, className, mono = false }: Props) {
   return (
     <span
       className={cn(
-        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/80',
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-[2px] border border-border',
         showLogo ? 'bg-white' : 'bg-surface-muted',
         className,
       )}

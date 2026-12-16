@@ -14,13 +14,13 @@ type Props = {
   children: ReactNode
 }
 
-/** Phone-only draggable glass sheet that snaps to peek / half / full. Drag the grip, or tap it to toggle. */
+/** Phone-only draggable architectural sheet that snaps to peek / half / full. Drag the grip, or tap it to toggle. */
 export function BottomSheet({ snap, onSnapChange, onHeight, children }: Props) {
   const [setRoot, parentHeight] = useParentHeight<HTMLDivElement>()
   const heights: Record<Snap, number> = {
     peek: PEEK,
     half: Math.max(Math.round(parentHeight * 0.5), PEEK),
-    full: Math.max(parentHeight - 76, PEEK),
+    full: Math.max(parentHeight - 12, PEEK),
   }
   const [dragHeight, setDragHeight] = useState<number | null>(null)
   const gesture = useRef({ startY: 0, startHeight: 0, lastY: 0, lastT: 0, velocity: 0 })
@@ -55,7 +55,7 @@ export function BottomSheet({ snap, onSnapChange, onHeight, children }: Props) {
   return (
     <div
       ref={setRoot}
-      className="glass-panel absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-3xl border-b-0"
+      className="absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-[4px] border-t border-border bg-surface shadow-panel"
       style={{ height: dragHeight ?? heights[snap], transition: dragHeight === null ? 'height 0.32s cubic-bezier(0.16, 1, 0.3, 1)' : 'none' }}
     >
       <button
@@ -65,9 +65,9 @@ export function BottomSheet({ snap, onSnapChange, onHeight, children }: Props) {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        className="flex h-8 w-full shrink-0 cursor-grab touch-none items-center justify-center"
+        className="flex h-7 w-full shrink-0 cursor-grab touch-none items-center justify-center"
       >
-        <span aria-hidden="true" className="h-1 w-10 rounded-full bg-foreground/25" />
+        <span aria-hidden="true" className="h-[2px] w-10 bg-foreground/30" />
       </button>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>

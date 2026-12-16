@@ -115,11 +115,12 @@
   --font-serif: "Fraunces", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 20px;
-  --radius-3xl: 26px;
+  /* Razor-sharp industrial radii — zero puffy AI bubbles */
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
 
   --color-surface: var(--c-surface);
   --color-surface-raised: var(--c-surface-raised);
@@ -136,77 +137,59 @@
   --shadow-dropdown: var(--c-shadow-dropdown);
   --shadow-panel: var(--c-shadow-panel);
   --shadow-player: var(--c-shadow-player);
-  --shadow-accent: var(--c-shadow-accent);
 
-  --animate-slide-up: slide-up 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-fade-in: fade-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-tune-in: tune-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  --animate-lamp: lamp 2s ease-in-out infinite;
-  --animate-beacon-ping: beacon-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-slide-up: slide-up 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fade-in 0.14s ease-out;
+  --animate-tune-in: tune-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-lamp: lamp 1.8s steps(2, end) infinite;
 }
 
-/* Themes: World-band instrument — Nocturne (obsidian + signal vermilion) & Daylight (warm limestone + cinnabar). Keep `theme.ts` in sync. */
+/* Themes: Swiss industrial precision — Monolith (raw carbon + chalk + Swiss signal red) & Archive (concrete + ink + crimson). Keep `theme.ts` in sync. */
 
-/* Nocturne — deep volcanic obsidian + radiant signal vermilion */
+/* Monolith — neutral carbon + chalk + Swiss signal red */
 :root,
 [data-theme="dark"] {
-  --c-surface: #07080c;
-  --c-surface-raised: #10121a;
-  --c-surface-muted: #181c28;
-  --c-surface-panel: rgb(13 16 24 / 0.94);
-  --c-surface-panel-strong: rgb(11 14 21 / 0.96);
-  --c-foreground: #f5f2eb;
-  --c-foreground-muted: #949bb2;
-  --c-border: #252b3b;
-  --c-border-glass: rgb(245 242 235 / 0.1);
-  --c-highlight-glass: rgb(255 255 255 / 0.06);
-  --c-accent: #ff7a33;
-  --c-accent-fg: #07080c;
-  --c-accent-glow: rgb(255 122 51 / 0.28);
-  --c-selected: rgb(255 122 51 / 0.12);
-  --c-heart: #ff7a33;
-  --c-stage-bg: radial-gradient(circle at 38% 48%, rgb(20 56 112 / 0.28) 0%, rgb(8 14 28 / 0.42) 44%, #07080c 80%);
-  --c-shadow-dropdown: 0 20px 50px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.05);
-  --c-shadow-panel: 0 28px 64px rgb(0 0 0 / 0.58), inset 0 1px 0 rgb(255 255 255 / 0.07);
-  --c-shadow-player: 0 20px 56px rgb(0 0 0 / 0.62), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  --c-shadow-accent: 0 8px 26px rgb(255 122 51 / 0.34);
-  --c-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-  --c-grain-opacity: 0.032;
+  --c-surface: #0c0c0d;
+  --c-surface-raised: #131316;
+  --c-surface-muted: #1b1b1f;
+  --c-surface-panel: #0e0e10;
+  --c-foreground: #f2f2ef;
+  --c-foreground-muted: #8d8d96;
+  --c-border: #26262b;
+  --c-accent: #ff4d42;
+  --c-accent-fg: #0c0c0d;
+  --c-selected: rgb(255 77 66 / 0.11);
+  --c-heart: #ff4d42;
+  --c-shadow-dropdown: 0 16px 40px rgb(0 0 0 / 0.72);
+  --c-shadow-panel: 0 20px 48px rgb(0 0 0 / 0.65);
+  --c-shadow-player: 0 -1px 0 #26262b;
 }
 
-/* Daylight — warm limestone & alabaster + lacquer cinnabar */
+/* Archive — architectural concrete + jet ink + deep Swiss crimson */
 [data-theme="light"] {
-  --c-surface: #f3efe6;
-  --c-surface-raised: #fbf9f4;
-  --c-surface-muted: #e8e2d5;
-  --c-surface-panel: rgb(251 249 244 / 0.95);
-  --c-surface-panel-strong: rgb(251 249 244 / 0.97);
-  --c-foreground: #121318;
-  --c-foreground-muted: #63616e;
-  --c-border: #d8d0c0;
-  --c-border-glass: rgb(18 19 24 / 0.1);
-  --c-highlight-glass: rgb(255 255 255 / 0.72);
-  --c-accent: #c4360a;
+  --c-surface: #ecebe6;
+  --c-surface-raised: #f6f5f0;
+  --c-surface-muted: #e2e1da;
+  --c-surface-panel: #f4f3ee;
+  --c-foreground: #0e0e10;
+  --c-foreground-muted: #595960;
+  --c-border: #cfcec6;
+  --c-accent: #c92222;
   --c-accent-fg: #ffffff;
-  --c-accent-glow: rgb(196 54 10 / 0.2);
-  --c-selected: rgb(196 54 10 / 0.09);
-  --c-heart: #c4360a;
-  --c-stage-bg: radial-gradient(circle at 38% 48%, rgb(255 252 244 / 0.9) 0%, rgb(243 239 230 / 0.95) 52%, #e6dfd1 100%);
-  --c-shadow-dropdown: 0 20px 44px rgb(24 22 18 / 0.14), 0 0 0 1px rgb(18 19 24 / 0.06);
-  --c-shadow-panel: 0 24px 56px rgb(24 22 18 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.8);
-  --c-shadow-player: 0 18px 44px rgb(24 22 18 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.85);
-  --c-shadow-accent: 0 8px 22px rgb(196 54 10 / 0.26);
-  --c-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.45 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-  --c-grain-opacity: 0.028;
+  --c-selected: rgb(201 34 34 / 0.08);
+  --c-heart: #c92222;
+  --c-shadow-dropdown: 0 14px 32px rgb(14 14 16 / 0.14);
+  --c-shadow-panel: 0 18px 40px rgb(14 14 16 / 0.12);
+  --c-shadow-player: 0 -1px 0 #cfcec6;
 }
 
 :root {
-  --player-bar: 68px;
+  --player-bar: 64px;
 }
 
 @media (min-width: 768px) {
   :root {
-    --player-bar: 88px;
+    --player-bar: 72px;
   }
 }
 
@@ -217,7 +200,7 @@
     margin: 0;
     height: 100%;
     overflow: hidden;
-    overscroll-behavior: none; /* no pull-to-refresh / rubber-banding in the PWA */
+    overscroll-behavior: none;
     background: var(--c-surface);
     color: var(--c-foreground);
     font-family: var(--font-sans);
@@ -225,13 +208,13 @@
   }
 
   html {
-    touch-action: manipulation; /* no double-tap zoom delay */
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    transition: background-color 0.35s ease, color 0.35s ease;
+    transition: background-color 0.22s ease, color 0.22s ease;
   }
 
   ::selection {
@@ -246,11 +229,10 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--c-accent);
+    outline: 1.5px solid var(--c-accent);
     outline-offset: 2px;
   }
 
-  /* inputs below 16px make iOS Safari zoom the page on focus */
   input {
     font-size: max(1rem, 16px);
   }
@@ -262,12 +244,12 @@
   }
 }
 
-/* Precision volume range slider */
+/* Machined broadcast fader slider — crisp 2px rail & square hardware cap */
 input[type="range"].rx-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  border-radius: 999px;
+  height: 2px;
+  border-radius: 0;
   background: var(--c-border);
   outline: none;
   cursor: pointer;
@@ -276,90 +258,64 @@ input[type="range"].rx-slider {
 input[type="range"].rx-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
+  width: 10px;
+  height: 16px;
+  border-radius: 1px;
   background: var(--c-foreground);
-  border: 2px solid var(--c-surface-raised);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  border: 1px solid var(--c-surface);
+  transition: background-color 0.12s ease, transform 0.12s ease;
 }
 
 input[type="range"].rx-slider:hover::-webkit-slider-thumb,
 input[type="range"].rx-slider:focus-visible::-webkit-slider-thumb {
-  transform: scale(1.18);
   background: var(--c-accent);
+  transform: scaleY(1.1);
 }
 
 input[type="range"].rx-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
+  width: 10px;
+  height: 16px;
+  border-radius: 1px;
   background: var(--c-foreground);
-  border: 2px solid var(--c-surface-raised);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  border: 1px solid var(--c-surface);
+  transition: background-color 0.12s ease, transform 0.12s ease;
 }
 
 @keyframes eq {
-  0% { transform: scaleY(0.24); }
+  0% { transform: scaleY(0.18); }
   50% { transform: scaleY(1); }
-  100% { transform: scaleY(0.32); }
+  100% { transform: scaleY(0.28); }
 }
 
 @keyframes slide-up {
-  from { opacity: 0.4; transform: translateY(28px); }
+  from { opacity: 0.5; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes tune-in {
-  0% { opacity: 0.25; transform: translateX(-6px); }
-  55% { opacity: 0.9; transform: translateX(1px); }
+  0% { opacity: 0.2; transform: translateX(-4px); }
   100% { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes lamp {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.42; transform: scale(0.88); }
-}
-
-@keyframes beacon-ping {
-  0% { transform: scale(1); opacity: 0.7; }
-  80%, 100% { transform: scale(2.4); opacity: 0; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
 }
 
 @keyframes carrier-scan {
   0% { transform: translateX(-100%); }
-  100% { transform: translateX(250%); }
+  100% { transform: translateX(300%); }
 }
 
 @layer utilities {
-  .stage-atmosphere {
-    background-color: var(--c-surface);
-    background-image: var(--c-stage-bg);
-  }
   .mask-fade-r {
     mask-image: linear-gradient(to right, black 0%, black 88%, transparent 100%);
     -webkit-mask-image: linear-gradient(to right, black 0%, black 88%, transparent 100%);
-  }
-  .glass-panel {
-    background: var(--c-surface-panel);
-    border: 1px solid var(--c-border-glass);
-    box-shadow: var(--c-shadow-panel);
-  }
-  .glass-dock {
-    background: var(--c-surface-panel-strong);
-    border: 1px solid var(--c-border-glass);
-    box-shadow: var(--c-shadow-player);
-  }
-  .grain-layer {
-    background-image: var(--c-grain);
-    opacity: var(--c-grain-opacity);
   }
   .scrollbar-hide {
     scrollbar-width: none;

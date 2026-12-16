@@ -42,20 +42,20 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
           type="button"
           onClick={() => pick(c.code)}
           className={cn(
-            'group flex min-h-[68px] w-full cursor-pointer flex-col justify-between rounded-2xl border p-3 text-left transition-all',
+            'group flex min-h-[66px] w-full cursor-pointer flex-col justify-between rounded-[2px] border p-2.5 text-left transition-colors',
             selected
-              ? 'border-accent/60 bg-selected'
-              : 'border-border/80 bg-surface-muted/45 hover:border-foreground-muted/40 hover:bg-surface-muted/85',
+              ? 'border-accent bg-selected'
+              : 'border-border bg-surface hover:border-foreground-muted hover:bg-surface-muted',
           )}
         >
           <div className="flex w-full items-center justify-between gap-2">
-            <CountryTag code={c.code} className={cn(selected && 'border-accent/50 text-accent')} />
-            <div className="flex items-center gap-1.5 font-mono text-[0.58rem] tabular-nums text-foreground-muted">
-              {phase && <Icon name={phase === 'day' ? 'sun' : phase === 'twilight' ? 'twilight' : 'moon'} size={11} className="text-accent" />}
+            <CountryTag code={c.code} className={cn(selected && 'border-accent text-accent')} />
+            <div className="flex items-center gap-1.5 font-mono text-[0.56rem] tabular-nums text-foreground-muted">
+              {phase && <Icon name={phase === 'day' ? 'sun' : phase === 'twilight' ? 'twilight' : 'moon'} size={10} className="text-accent" />}
               <span>{c.stationcount}</span>
             </div>
           </div>
-          <span className="mt-2 block truncate font-serif text-[1rem] font-semibold leading-tight tracking-tight text-foreground group-hover:text-accent">
+          <span className="mt-2 block truncate font-serif text-[0.98rem] font-semibold leading-tight tracking-tight text-foreground group-hover:text-accent">
             {c.label}
           </span>
         </button>
@@ -72,26 +72,26 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
           type="button"
           onClick={() => pick(c.code)}
           className={cn(
-            'flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 text-left transition-colors hover:bg-surface-muted/75',
-            selected && 'bg-selected ring-1 ring-accent/35',
+            'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[2px] px-2.5 text-left transition-colors hover:bg-surface-muted',
+            selected && 'bg-selected',
           )}
         >
-          <CountryTag code={c.code} className={cn('w-9', selected && 'border-accent/50 text-accent')} />
-          <span className="min-w-0 flex-1 truncate font-sans text-[0.94rem] font-semibold tracking-tight text-foreground">
+          <CountryTag code={c.code} className={cn('w-9', selected && 'border-accent text-accent')} />
+          <span className="min-w-0 flex-1 truncate font-sans text-[0.9rem] font-semibold tracking-tight text-foreground">
             {c.label}
             {local && local !== c.label && <span className="ml-2 text-xs font-normal text-foreground-muted">{local}</span>}
           </span>
-          <span className="font-mono text-[0.64rem] tabular-nums text-foreground-muted">{c.stationcount}</span>
-          {selected && <Icon name="check" size={17} className="text-accent" />}
+          <span className="font-mono text-[0.62rem] tabular-nums text-foreground-muted">{c.stationcount}</span>
+          {selected && <Icon name="check" size={16} className="text-accent" />}
         </button>
       </li>
     )
   }
 
   const heading = (text: string) => (
-    <h3 className="flex items-center gap-3 px-1 pb-2 pt-4 font-mono text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
+    <h3 className="flex items-center gap-3 pb-2 pt-4 font-mono text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-foreground-muted">
       <span>{text}</span>
-      <span className="h-px flex-1 bg-border/70" />
+      <span className="h-px flex-1 bg-border" />
     </h3>
   )
 
@@ -99,10 +99,10 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
     <Dialog open={open} onClose={onClose} title="Tune a destination">
       <form
         onSubmit={e => { e.preventDefault(); const first = q ? rest[0] : (popular[0] ?? rest[0]); if (first) pick(first.code) }}
-        className="sticky top-0 z-10 -mx-5 bg-surface-raised px-5 pb-3 pt-1 md:-mx-6 md:px-6"
+        className="sticky top-[-16px] z-10 -mx-5 bg-surface-raised px-5 pb-3 pt-1 md:-mx-6 md:px-6"
       >
-        <label className="flex h-12 items-center gap-3 rounded-2xl border border-border bg-surface-muted/70 px-3.5 transition-colors focus-within:border-accent focus-within:bg-surface-raised">
-          <Icon name="search" size={16} className="shrink-0 text-foreground-muted" />
+        <label className="flex h-11 items-center gap-2.5 rounded-[2px] border border-border bg-surface px-3 transition-colors focus-within:border-accent">
+          <Icon name="search" size={15} className="shrink-0 text-foreground-muted" />
           <input
             autoFocus
             type="search"
@@ -110,9 +110,9 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
             onChange={e => setQuery(e.target.value)}
             placeholder="Search country, ISO code, or nickname…"
             aria-label="Search countries"
-            className="h-full min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-foreground-muted/70 md:text-[0.95rem]"
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-foreground-muted/70 md:text-[0.9rem]"
           />
-          <kbd className="hidden rounded-md border border-border bg-surface-raised px-1.5 py-0.5 font-mono text-[0.58rem] text-foreground-muted md:inline">
+          <kbd className="hidden rounded-[2px] border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[0.56rem] text-foreground-muted md:inline">
             ↵
           </kbd>
         </label>
@@ -123,14 +123,14 @@ export function CountryPicker({ open, countries, selectedCode, onSelect, onClose
 
       {popular.length > 0 && (
         <section>
-          {heading('Popular signals')}
-          <ul className="grid grid-cols-2 gap-2">{popular.map(popularCard)}</ul>
+          {heading('Primary bands')}
+          <ul className="grid grid-cols-2 gap-1.5">{popular.map(popularCard)}</ul>
         </section>
       )}
       {rest.length > 0 && (
         <section>
           {!q && heading('All countries')}
-          <ul className="space-y-0.5">{rest.map(row)}</ul>
+          <ul className="divide-y divide-border/60">{rest.map(row)}</ul>
         </section>
       )}
     </Dialog>

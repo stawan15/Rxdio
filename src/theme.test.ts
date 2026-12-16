@@ -24,15 +24,15 @@ describe('theme palette', () => {
       expect(contrast(accent, surface)).toBeGreaterThanOrEqual(4.5)
       expect(contrast(accentFg, accent)).toBeGreaterThanOrEqual(4.5)
     }
-    expect(accentHex('dark')).toBe('#ff7a33')
-    expect(accentHex('light')).toBe('#c4360a')
+    expect(accentHex('dark')).toBe('#ff4d42')
+    expect(accentHex('light')).toBe('#c92222')
   })
 
   it('keeps chrome colours and map looks in sync with each theme', () => {
-    expect(THEME_COLOR).toEqual({ dark: '#07080c', light: '#f3efe6' })
+    expect(THEME_COLOR).toEqual({ dark: '#0c0c0d', light: '#ecebe6' })
     expect(THEMES.map(t => t.mode)).toEqual(['dark', 'light'])
-    expect(THEME_SWATCH.dark).toEqual(['#07080c', '#ff7a33'])
-    expect(THEME_SWATCH.light).toEqual(['#f3efe6', '#c4360a'])
+    expect(THEME_SWATCH.dark).toEqual(['#0c0c0d', '#ff4d42'])
+    expect(THEME_SWATCH.light).toEqual(['#ecebe6', '#c92222'])
     for (const mode of ['dark', 'light'] as const) {
       const look = MAP_LOOK[mode]
       expect(look.selected).toBe(THEME_PALETTE[mode].accent)
