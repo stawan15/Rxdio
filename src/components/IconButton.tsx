@@ -10,7 +10,7 @@ type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   filled?: boolean
 }
 
-/** Round icon button with a 44px+ touch target. */
+/** Tactile machined icon key with a 44px+ touch target (zero neon glow). */
 export function IconButton({ icon, label, active, size = 'md', filled, className, ...rest }: Props) {
   return (
     <button
@@ -18,14 +18,16 @@ export function IconButton({ icon, label, active, size = 'md', filled, className
       aria-label={label}
       title={label}
       className={cn(
-        'flex shrink-0 cursor-pointer items-center justify-center rounded-full transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40',
-        size === 'lg' ? 'size-16 bg-accent text-accent-fg shadow-panel hover:opacity-90' : 'size-11 text-foreground hover:bg-surface-muted',
-        active && size === 'md' && 'text-heart',
+        'flex shrink-0 cursor-pointer items-center justify-center rounded-[2px] transition-[background-color,color,transform,opacity] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-35',
+        size === 'lg'
+          ? 'size-15 bg-foreground text-surface hover:bg-accent hover:text-accent-fg'
+          : 'size-11 text-foreground hover:bg-surface-muted',
+        active && size === 'md' && 'text-heart hover:bg-selected',
         className,
       )}
       {...rest}
     >
-      <Icon name={icon} size={size === 'lg' ? 28 : 22} filled={filled} />
+      <Icon name={icon} size={size === 'lg' ? 26 : 19} filled={filled} />
     </button>
   )
 }

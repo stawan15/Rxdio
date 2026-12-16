@@ -1,13 +1,19 @@
 import { cn } from '../lib/cn'
 
+const BARS = ['e0', 'e1', 'e2', 'e3']
+
 export function EqBars({ playing = true, className }: { playing?: boolean; className?: string }) {
   return (
-    <span className={cn('inline-flex h-3 items-end gap-[2px]', className)} aria-hidden="true">
-      {[0, 1, 2, 3].map(i => (
+    <span className={cn('inline-flex h-3.5 shrink-0 items-end gap-[2px]', className)} aria-hidden="true">
+      {BARS.map((id, i) => (
         <span
-          key={i}
-          className="w-[3px] rounded-t-[1px] bg-accent"
-          style={{ height: playing ? undefined : 3, animation: playing ? `eq ${0.45 + i * 0.13}s ease-in-out infinite alternate` : undefined }}
+          key={id}
+          className="h-full w-[2px] origin-bottom bg-accent"
+          style={{
+            transform: playing ? undefined : 'scaleY(0.22)',
+            animation: playing ? `eq ${0.46 + i * 0.12}s ease-in-out infinite alternate` : undefined,
+            animationDelay: playing ? `${-i * 0.11}s` : undefined,
+          }}
         />
       ))}
     </span>

@@ -1,17 +1,17 @@
 # Rxdio 📻
 
-Live radio from around the world on an interactive 3D globe — built as a phone-first PWA with **React 19**, **TypeScript**, **Three.js** and **Tailwind v4**.
+Live radio from around the world on an interactive shortwave world map — built as a phone-first PWA with **React 19**, **TypeScript**, **HTML5 Canvas2D** and **Tailwind v4**.
 
 ## Features
 
-- **Interactive globe** — a clean political map with every country shaded apart from its neighbours and a real-time night side. Tap any country to fly there and see its stations; pinch/drag to explore.
-- **Easy on a phone** — the station list is a draggable bottom sheet (peek / half / full), 44px touch targets, safe-area aware. On desktop it's a side panel.
-- **Player** — mini player + full-screen player, previous/next, sleep timer, lock-screen controls, auto-reconnect, HLS support.
-- **Scan** — plays a random station and flies the globe to it.
-- **Search** — pick a country by name (`⌘K` / `/` on desktop).
+- **Interactive 2D World Map** — full-bleed, razor-sharp Retina vector cartography (Miller Cylindrical projection with infinite horizontal wrap-around across the Pacific and Atlantic): pre-compiled Natural Earth `Path2D` vectors baked into a high-resolution composite world sheet for locked 60/120fps panning and zooming, monochrome architectural landmass tones with crisp coastlines & borders, etched mono coordinate labels & `30°×30°` crosshairs, real-time astronomical Day/Night Greyline & subsolar reticle, square architectural radio nodes, ambient intercontinental shortwave corridors, and pulsing station crosshair beacons. Drag to pan with inertia, scroll/pinch to zoom up to 8.5×, tap any country to glide smoothly there.
+- **Swiss industrial broadcast console** — flush hairline top instrument strip, docked right station ledger (slides cleanly away in Observatory Mode via `F`), live coordinates & solar time telemetry, instant auto-extracted genre tags, and on-stage zoom/recenter controls. On phones, a crisp architectural bottom sheet (peek / half / full), 44px+ touch targets, and a machined thumb-zone Scan field key.
+- **Player** — flush desktop broadcast deck (with razor live carrier beam, rectangular signal spectrum, sleep timer, and machined square-cap volume fader), plus flush mini player and stark architectural full-screen receiver on phones; previous/next, lock-screen controls, auto-reconnect, HLS support.
+- **Machined Scan key** — split-compartment monochrome hardware tuner key (`S` on desktop) with crimson signal notch, mechanical hover shutter wipe, and live rolling shortwave frequency telemetry (`MHz`) while locking onto a random global station.
+- **Search** — Raycast-style destination picker (`⌘K` / `/` on desktop) with a 2-column primary bands grid showing live solar phase and station counts.
 - **Favorites & playlists** — optional account (email + password), stored in Cloudflare D1. Browsing and listening need no account.
 - **Picks up where you left off** — reopens on your last country and station, ready to resume.
-- **Themes** — Night and Paper, pure black and white.
+- **Themes** — **Monolith** (raw carbon `#0c0c0d` + chalk `#f2f2ef` + Swiss Signal Red `#ff4d42`) and **Archive** (architectural concrete `#ecebe6` + jet ink `#0e0e10` + Deep Swiss Crimson `#c92222`): monochrome architectural restraint anchored by one surgical signal-red accent, WCAG AA+ verified, self-hosted Fraunces + IBM Plex Sans Thai + IBM Plex Mono, and a one-click desktop theme switcher.
 - **Installable** — works as a PWA (add to home screen); the app shell loads offline.
 
 ## Getting started
@@ -49,6 +49,7 @@ npm run dev:token -- alice        # prints a test login token; run in the browse
 | `npm run dev:api` / `db:migrate` / `dev:token` | Local Worker, D1 migrations, test token |
 | `npm test` | Vitest |
 | `npm run preview` | Serve `dist/` |
+| `npm run icons` | Regenerate `public/icons/*` from `scripts/icon.svg` (needs `rsvg-convert`) |
 
 ## Deploy to Cloudflare (Workers + D1)
 
@@ -68,6 +69,7 @@ Later schema changes go in a new `migrations/000N_*.sql` file; apply it with ste
 
 - Stations: [Radio Browser](https://www.radio-browser.info/)
 - Borders: [Natural Earth](https://www.naturalearthdata.com/) via `world-atlas`; centroids via `world-countries`
+- Type: [Fraunces](https://fonts.google.com/specimen/Fraunces), [IBM Plex Sans Thai](https://fonts.google.com/specimen/IBM+Plex+Sans+Thai) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono), self-hosted in `public/fonts/`
 
 See `AGENTS.md` for architecture notes.
 
