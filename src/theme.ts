@@ -3,80 +3,121 @@ export type ThemeMode = 'dark' | 'light'
 export const THEME_STORAGE_KEY = 'rxdio_theme'
 
 export const THEMES: { mode: ThemeMode; label: string }[] = [
-  { mode: 'dark', label: 'Night' },
-  { mode: 'light', label: 'Paper' },
+  { mode: 'dark', label: 'Monolith' },
+  { mode: 'light', label: 'Archive' },
 ]
 
 export function isThemeMode(value: string | null): value is ThemeMode {
   return value === 'dark' || value === 'light'
 }
 
-/* Black and white only: no hue anywhere. Keep `--c-*` in index.css in sync. */
+/* Anti-AI-slop Swiss industrial hardware palette: Monolith (raw carbon + chalk + Swiss signal red) & Archive (architectural concrete + ink + deep crimson). Keep `--c-*` in index.css in sync. */
+
+export const THEME_PALETTE: Record<ThemeMode, { surface: string; accent: string; accentFg: string; foreground: string }> = {
+  dark: { surface: '#0c0c0d', accent: '#ff4d42', accentFg: '#0c0c0d', foreground: '#f2f2ef' },
+  light: { surface: '#ecebe6', accent: '#c92222', accentFg: '#ffffff', foreground: '#0e0e10' },
+}
 
 /** Browser/PWA chrome color — matches `--c-surface` in index.css */
-export const THEME_COLOR: Record<ThemeMode, string> = { dark: '#0a0a0a', light: '#fafafa' }
+export const THEME_COLOR: Record<ThemeMode, string> = {
+  dark: THEME_PALETTE.dark.surface,
+  light: THEME_PALETTE.light.surface,
+}
 
-/** Three.js / canvas — accent hex per mode (matches `--c-accent`) */
+/** Theme signal accent hex */
 export function accentHex(mode: ThemeMode): string {
-  return mode === 'dark' ? '#f5f5f5' : '#0a0a0a'
+  return THEME_PALETTE[mode].accent
 }
 
 /** [surface, accent] pairs for the theme swatches in the menu */
 export const THEME_SWATCH: Record<ThemeMode, [string, string]> = {
-  dark: ['#0a0a0a', '#f5f5f5'],
-  light: ['#fafafa', '#0a0a0a'],
+  dark: [THEME_PALETTE.dark.surface, THEME_PALETTE.dark.accent],
+  light: [THEME_PALETTE.light.surface, THEME_PALETTE.light.accent],
 }
 
-type GlobeLook = {
-  ocean: string
-  /** four land shades; neighbouring countries never share one (see lib/mapColors.ts) */
+export type MapLook = {
+  oceanTop: string
+  oceanMid: string
+  oceanBottom: string
+  /** four neighbour-safe architectural landmass shades */
   tones: [string, string, string, string]
+  coast: string
   border: string
+  graticule: string
+  equator: string
+  nightFill: string
+  twilight: string
+  sunColor: string
   selected: string
-  outline: string
+  selectedOutline: string
   hover: string
-  /** thin ring at the globe's edge */
-  rim: string
-  /** playing-station pin and the fly-to arc */
-  pin: string
-  /** brightness of the night half, 0..1 */
-  night: number
+  hoverOutline: string
+  nodeDay: string
+  nodeNight: string
+  ambientArc: string
+  signalArc: string
+  beacon: string
+  labelMuted: string
 }
 
-export const GLOBE_LOOK: Record<ThemeMode, GlobeLook> = {
+export const MAP_LOOK: Record<ThemeMode, MapLook> = {
   dark: {
-    ocean: '#000000',
-    tones: ['#1d1d1d', '#2b2b2b', '#393939', '#484848'],
-    border: '#000000',
-    selected: '#f5f5f5',
-    outline: '#ffffff',
-    hover: '#ffffff',
-    rim: '#555555',
-    pin: '#ffffff',
-    night: 0.55,
+    oceanTop: '#080809',
+    oceanMid: '#0b0b0d',
+    oceanBottom: '#070708',
+    tones: ['#151518', '#1a1a1e', '#1f1f24', '#25252b'],
+    coast: '#5c5c68',
+    border: '#34343c',
+    graticule: 'rgba(242, 242, 239, 0.06)',
+    equator: 'rgba(242, 242, 239, 0.2)',
+    nightFill: 'rgba(0, 0, 0, 0.36)',
+    twilight: '#e0e0da',
+    sunColor: '#f2f2ef',
+    selected: '#ff4d42',
+    selectedOutline: '#ffffff',
+    hover: '#2d2d34',
+    hoverOutline: '#f2f2ef',
+    nodeDay: '#8e8e98',
+    nodeNight: '#f2f2ef',
+    ambientArc: '#9e9ea8',
+    signalArc: '#ff4d42',
+    beacon: '#ff4d42',
+    labelMuted: 'rgba(242, 242, 239, 0.32)',
   },
   light: {
-    ocean: '#ffffff',
-    tones: ['#ececec', '#dedede', '#d0d0d0', '#c2c2c2'],
-    border: '#ffffff',
-    selected: '#0a0a0a',
-    outline: '#0a0a0a',
-    hover: '#0a0a0a',
-    rim: '#0a0a0a',
-    pin: '#0a0a0a',
-    night: 0.88,
+    oceanTop: '#deddd7',
+    oceanMid: '#e4e3dd',
+    oceanBottom: '#dad9d3',
+    tones: ['#f9f8f4', '#f3f2ed', '#ecebe5', '#e6e4de'],
+    coast: '#1c1c20',
+    border: '#b8b7b0',
+    graticule: 'rgba(14, 14, 16, 0.075)',
+    equator: 'rgba(14, 14, 16, 0.24)',
+    nightFill: 'rgba(14, 14, 16, 0.11)',
+    twilight: '#18181b',
+    sunColor: '#0e0e10',
+    selected: '#c92222',
+    selectedOutline: '#0e0e10',
+    hover: '#dfddd5',
+    hoverOutline: '#0e0e10',
+    nodeDay: '#707078',
+    nodeNight: '#0e0e10',
+    ambientArc: '#44444c',
+    signalArc: '#c92222',
+    beacon: '#c92222',
+    labelMuted: 'rgba(14, 14, 16, 0.42)',
   },
 }
 
-const AVATAR_COLORS: Record<ThemeMode, [bg: string, fg: string]> = {
-  dark: ['#1f1f1f', '#f5f5f5'],
-  light: ['#ebebeb', '#0a0a0a'],
+const AVATAR_COLORS: Record<ThemeMode, [bg: string, fg: string, accent: string]> = {
+  dark: ['#151518', '#f2f2ef', '#ff4d42'],
+  light: ['#e4e3dd', '#0e0e10', '#c92222'],
 }
 
-/** Offline-safe letter avatar for stations without a usable favicon */
+/** Offline-safe architectural letterplate for stations without a usable favicon */
 export function avatarUrl(mode: ThemeMode, name: string) {
-  const [bg, fg] = AVATAR_COLORS[mode]
+  const [bg, fg, accent] = AVATAR_COLORS[mode]
   const letter = (name.trim().charAt(0) || '·').toUpperCase().replace(/[<>&]/g, '')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><text x="32" y="42" font-family="ui-monospace,Menlo,monospace" font-size="28" font-weight="600" text-anchor="middle" fill="${fg}">${letter}</text></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><rect x="52" y="8" width="4" height="4" fill="${accent}"/><text x="32" y="43" font-family="Georgia,serif" font-size="29" font-weight="600" text-anchor="middle" fill="${fg}">${letter}</text></svg>`
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

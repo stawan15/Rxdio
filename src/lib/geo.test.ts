@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { angularDistance, findCountryAt, latLonToXYZ, nearestCountry, xyzToLatLon } from './geo'
-import { subsolarPoint } from './sun'
+import { approxLocalTime, formatCoords, solarPhaseAt, subsolarPoint } from './sun'
 
 describe('geo', () => {
   it('round-trips lat/lon through 3D space', () => {
@@ -45,5 +45,14 @@ describe('sun', () => {
     const [, a] = subsolarPoint(new Date('2026-03-20T06:00:00Z'))
     const [, b] = subsolarPoint(new Date('2026-03-20T12:00:00Z'))
     expect(a - b).toBeCloseTo(90, 0)
+  })
+
+  it('computes solar phase, approximate solar time, and formatted coordinates', () => {
+    const noonUtc = new Date('2026-03-20T12:00:00Z')
+    expect(solarPhaseAt([0, 0], noonUtc)).toBe('day')
+    expect(solarPhaseAt([0, 180], noonUtc)).toBe('night')
+    expect(approxLocalTime(105, noonUtc)).toBe('19:00')
+    expect(formatCoords([13.76, 100.5])).toBe('13.8°N · 100.5°E')
+    expect(formatCoords([-33.87, -58.38])).toBe('33.9°S · 58.4°W')
   })
 })

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0c0c0d"/>
+  <rect x="44" y="44" width="424" height="424" fill="none" stroke="#f2f2ef" stroke-opacity="0.2" stroke-width="3"/>
+  <line x1="44" y1="256" x2="88" y2="256" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <line x1="424" y1="256" x2="468" y2="256" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <line x1="256" y1="44" x2="256" y2="88" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <line x1="256" y1="424" x2="256" y2="468" stroke="#f2f2ef" stroke-opacity="0.55" stroke-width="3"/>
+  <rect x="396" y="76" width="36" height="36" fill="#ff4d42"/>
+  <text x="256" y="316" font-family="Georgia, 'Times New Roman', serif" font-size="184" font-weight="700" letter-spacing="-8" text-anchor="middle" fill="#f2f2ef">Rx</text>
+</svg>

@@ -3,7 +3,7 @@ import { Icon } from './icons'
 
 type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode }
 
-/** Bottom sheet on phones, centered modal on desktop. */
+/** Architectural drawer on phones, crisp modal frame on desktop. */
 export function Dialog({ open, onClose, title, children }: Props) {
   useEffect(() => {
     if (!open) return
@@ -15,20 +15,27 @@ export function Dialog({ open, onClose, title, children }: Props) {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-60 flex items-end justify-center md:items-center md:p-4">
-      <button type="button" aria-label="Close dialog" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-black/70" />
+      <button type="button" aria-label="Close dialog" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-black/75" />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative flex max-h-[88dvh] w-full animate-slide-up flex-col overflow-hidden rounded-t-3xl border border-border bg-surface-raised shadow-panel md:max-w-md md:rounded-3xl"
+        className="relative flex max-h-[86dvh] w-full animate-slide-up flex-col overflow-hidden rounded-t-[4px] border border-border bg-surface-raised shadow-panel md:max-w-lg md:rounded-[3px]"
       >
-        <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
-          <h2 className="text-lg font-bold tracking-tight">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex size-10 items-center justify-center rounded-full bg-surface-muted hover:bg-border">
-            <Icon name="close" size={18} />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-accent" />
+        <div className="mx-auto mt-2.5 h-[2px] w-10 shrink-0 bg-foreground/25 md:hidden" />
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-5 pb-3.5 pt-4 md:px-6 md:pt-5">
+          <h2 className="font-serif text-[1.5rem] font-semibold tracking-tight text-foreground">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex size-9 items-center justify-center rounded-[2px] border border-border bg-surface text-foreground transition-colors hover:bg-surface-muted"
+          >
+            <Icon name="close" size={16} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+        <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 md:px-6">{children}</div>
       </div>
     </div>
   )
