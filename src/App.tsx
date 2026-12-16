@@ -122,7 +122,10 @@ export default function App() {
   const shuffle = useCallback(async () => {
     setShuffling(true)
     try {
-      const random = await radioApi.getRandomStation()
+      const random = await radioApi.getRandomStation({
+        excludeUuid: station?.stationuuid,
+        excludeCountry: countryCode,
+      })
       if (!random?.countrycode) { notify('No station found — try again'); return }
       selectCountry(random.countrycode)
       play(random, [random])
@@ -132,7 +135,7 @@ export default function App() {
     } finally {
       setShuffling(false)
     }
-  }, [notify, selectCountry, play])
+  }, [countryCode, notify, play, selectCountry, station?.stationuuid])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
