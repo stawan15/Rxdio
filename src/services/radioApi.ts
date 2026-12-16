@@ -25,16 +25,24 @@ export interface Country {
 const HOSTS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info']
 const PAGE_SIZE = 100
 const UUID_CHUNK = 50
+const SCAN_BATCH = 40
+const SCAN_MAX_OFFSET = 4000
+const SCAN_SEEN_LIMIT = 200
 
 // https pages can't play http streams (mixed content), so only ask for https there
-const httpsOnly = () => location.protocol === 'https:'
+const httpsOnly = () => typeof location !== 'undefined' && location.protocol === 'https:'
 
-async function getJson<T>(path: string, params: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
+async function getJson<T>(
+  path: string,
+  params: Record<string, string> = {},
+  signal?: AbortSignal,
+  cache?: RequestCache,
+): Promise<T> {
   const query = new URLSearchParams({ hidebroken: 'true', ...(httpsOnly() && { is_https: 'true' }), ...params })
   let lastError: unknown
   for (const host of HOSTS) {
     try {
-      const res = await fetch(`${host}/json${path}?${query}`, { signal })
+      const res = await fetch(`${host}/json${path}?${query}`, { signal, ...(cache ? { cache } : {}) })
       if (res.ok) return (await res.json()) as T
       lastError = new Error(`Radio Browser responded ${res.status}`)
     } catch (e) {
@@ -65,6 +73,40 @@ const CUSTOM_STATIONS: RadioStation[] = [
 ]
 
 const isPlayable = (s: RadioStation) => Boolean(s.name?.trim() && s.url_resolved)
+const isMappable = (s: RadioStation) => isPlayable(s) && s.lastcheckok !== 0 && Boolean(s.countrycode && centroidOf(s.countrycode))
+
+function shuffleInPlace<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[items[i], items[j]] = [items[j], items[i]]
+  }
+  return items
+}
+
+let scanPool: RadioStation[] = []
+const seenScanIds = new Set<string>()
+
+function pickFromPool(excludeUuid?: string, excludeCountry?: string): RadioStation | null {
+  const pickIndex = (predicate: (s: RadioStation) => boolean) => scanPool.findIndex(predicate)
+  let idx = pickIndex(s => s.stationuuid !== excludeUuid && s.countrycode !== excludeCountry && !seenScanIds.has(s.stationuuid))
+  if (idx < 0) idx = pickIndex(s => s.stationuuid !== excludeUuid && !seenScanIds.has(s.stationuuid))
+  if (idx < 0) return null
+  const [picked] = scanPool.splice(idx, 1)
+  if (seenScanIds.size >= SCAN_SEEN_LIMIT) seenScanIds.clear()
+  seenScanIds.add(picked.stationuuid)
+  return picked
+}
+
+export function resetScanPool() {
+  scanPool = []
+  seenScanIds.clear()
+}
+
+export type RandomStationOptions = {
+  excludeUuid?: string
+  excludeCountry?: string
+  signal?: AbortSignal
+}
 
 export const radioApi = {
   async getCountries(signal?: AbortSignal): Promise<Country[]> {
@@ -85,11 +127,36 @@ export const radioApi = {
     return [...custom, ...data.filter(isPlayable)]
   },
 
-  /** A random station from a country we can place on the globe. */
-  async getRandomStation(signal?: AbortSignal): Promise<RadioStation | null> {
+  /**
+   * Pick a fresh random station from a mappable country.
+   * Uses varying random offsets + a shuffled local pool so Radio Browser's edge cache
+   * never traps repeated Scans on the same station.
+   */
+  async getRandomStation(options: RandomStationOptions = {}): Promise<RadioStation | null> {
+    const { excludeUuid, excludeCountry, signal } = options
+    const cached = pickFromPool(excludeUuid, excludeCountry)
+    if (cached) return cached
+
     for (let attempt = 0; attempt < 3; attempt++) {
-      const [station] = await getJson<RadioStation[]>('/stations/search', { order: 'random', limit: '1' }, signal)
-      if (station && isPlayable(station) && station.countrycode && centroidOf(station.countrycode)) return station
+      const offset = attempt === 2 ? 0 : Math.floor(Math.random() * SCAN_MAX_OFFSET)
+      const batch = await getJson<RadioStation[]>(
+        '/stations/search',
+        { order: 'random', limit: String(SCAN_BATCH), offset: String(offset) },
+        signal,
+        'no-store',
+      )
+      const candidates = shuffleInPlace(batch.filter(isMappable))
+      if (candidates.length === 0) continue
+      scanPool = candidates
+      let picked = pickFromPool(excludeUuid, excludeCountry)
+      if (!picked) {
+        seenScanIds.clear()
+        picked = pickFromPool(excludeUuid, excludeCountry) ?? scanPool.shift() ?? null
+      }
+      if (picked) {
+        seenScanIds.add(picked.stationuuid)
+        return picked
+      }
     }
     return null
   },
