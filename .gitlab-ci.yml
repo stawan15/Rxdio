@@ -1,3 +1,7 @@
+default:
+  tags:
+    - mac-local
+
 image: node:26
 
 stages:
